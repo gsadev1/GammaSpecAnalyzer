@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+matplotlib
+Pillow
+tkintermapview
+radiacode>=0.4.0
+bleak
+pyusb

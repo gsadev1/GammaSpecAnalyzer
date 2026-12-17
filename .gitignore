@@ -1,0 +1,36 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# PyInstaller build artifacts (distribute via GitHub Releases)
+build/
+dist/
+*.spec
+
+# Runtime user settings, fingerprints & map tile cache
+gammaspec_settings.json
+data/fingerprints.json
+cache_tiles/
+
+# Documentation: track only compiled PDF(s), ignore LaTeX sources & figures
+Documentation/*
+!Documentation/*.pdf
+
+# LaTeX auxiliary build files (root fallback)
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Raw ENDF-6 nuclear archives (keep universal_parser.py, jeff33.csv & README.md)
+inventory/JEFF-3.3/
+inventory/JEFF-4.0/
+inventory/JENDL-5/
+inventory/ENDF-BVII.1/

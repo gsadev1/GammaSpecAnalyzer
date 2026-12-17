@@ -1,0 +1,6675 @@
+{
+    "Empty Default": [],
+    "JEFF-3.3": [
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 63.3,
+            "Intensity": 3.75,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 92.38,
+            "Intensity": 2.18,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 92.8,
+            "Intensity": 2.15,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 112.81,
+            "Intensity": 2.15,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 13.3,
+            "Intensity": 7.77,
+            "Uncertainty": 0.91,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 73.92,
+            "Intensity": 0.01,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 258.23,
+            "Intensity": 0.07,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 742.81,
+            "Intensity": 0.09,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 766.36,
+            "Intensity": 0.32,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 1001.03,
+            "Intensity": 0.18,
+            "Uncertainty": 0.85,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 144.27,
+            "Intensity": 3.36,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 269.46,
+            "Intensity": 14.23,
+            "Uncertainty": 0.32,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 323.87,
+            "Intensity": 4.06,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 186.21,
+            "Intensity": 3.56,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 11.7,
+            "Intensity": 0.86,
+            "Uncertainty": 0.1,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 81.07,
+            "Intensity": 0.19,
+            "Uncertainty": 0.1,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 83.78,
+            "Intensity": 0.32,
+            "Uncertainty": 0.02,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 94.9,
+            "Intensity": 0.14,
+            "Uncertainty": 0.01,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 242.0,
+            "Intensity": 7.27,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 295.22,
+            "Intensity": 18.41,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 351.93,
+            "Intensity": 35.6,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.8,
+            "Intensity": 13.44,
+            "Uncertainty": 1.35,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 77.11,
+            "Intensity": 10.54,
+            "Uncertainty": 3.71,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 46.54,
+            "Intensity": 4.25,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.8,
+            "Intensity": 24.36,
+            "Uncertainty": 2.57,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 351.03,
+            "Intensity": 13.0,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 609.31,
+            "Intensity": 45.48,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 768.36,
+            "Intensity": 4.89,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1120.29,
+            "Intensity": 14.91,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1238.11,
+            "Intensity": 5.83,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1377.67,
+            "Intensity": 3.97,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1764.49,
+            "Intensity": 15.31,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2204.21,
+            "Intensity": 4.91,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 143.76,
+            "Intensity": 10.95,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 163.36,
+            "Intensity": 5.07,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 185.71,
+            "Intensity": 57.1,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 205.31,
+            "Intensity": 5.01,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 93.35,
+            "Intensity": 5.91,
+            "Uncertainty": 0.59,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.74,
+            "Intensity": 8.13,
+            "Uncertainty": 0.81,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 13.52,
+            "Intensity": 1.6,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.7,
+            "Intensity": 10.78,
+            "Uncertainty": 4.02,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 129.07,
+            "Intensity": 2.5,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 209.25,
+            "Intensity": 3.97,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 270.25,
+            "Intensity": 3.55,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 338.32,
+            "Intensity": 11.4,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 794.94,
+            "Intensity": 4.31,
+            "Uncertainty": 0.14,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 911.2,
+            "Intensity": 26.2,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 964.79,
+            "Intensity": 4.99,
+            "Uncertainty": 0.17,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 968.96,
+            "Intensity": 15.9,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1588.2,
+            "Intensity": 3.06,
+            "Uncertainty": 0.12,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 13.0,
+            "Intensity": 39.84,
+            "Uncertainty": 4.62,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 84.37,
+            "Intensity": 1.19,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 240.99,
+            "Intensity": 4.12,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 238.63,
+            "Intensity": 43.6,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 300.09,
+            "Intensity": 3.18,
+            "Uncertainty": 0.14,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.8,
+            "Intensity": 14.65,
+            "Uncertainty": 1.55,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 77.11,
+            "Intensity": 16.97,
+            "Uncertainty": 0.75,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 727.33,
+            "Intensity": 6.65,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 785.37,
+            "Intensity": 1.11,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1620.74,
+            "Intensity": 1.51,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Po212m",
+            "Chain": "Th-chain",
+            "Energy_lib": 583.19,
+            "Intensity": 2.01,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Po212m",
+            "Chain": "Th-chain",
+            "Energy_lib": 2614.53,
+            "Intensity": 3.04,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 277.37,
+            "Intensity": 6.6,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 510.74,
+            "Intensity": 22.5,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 583.19,
+            "Intensity": 85.0,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 860.53,
+            "Intensity": 12.4,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 2614.51,
+            "Intensity": 99.76,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ba137m",
+            "Chain": "Cs",
+            "Energy_lib": 661.66,
+            "Intensity": 90.07,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 475.37,
+            "Intensity": 1.48,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 563.25,
+            "Intensity": 8.34,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 569.33,
+            "Intensity": 15.37,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 604.72,
+            "Intensity": 97.63,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 795.86,
+            "Intensity": 85.47,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 801.95,
+            "Intensity": 8.69,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1038.61,
+            "Intensity": 0.99,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1167.97,
+            "Intensity": 1.79,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1365.19,
+            "Intensity": 3.02,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 127.5,
+            "Intensity": 12.6,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 4.36,
+            "Intensity": 22.23,
+            "Uncertainty": 2.22,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 30.97,
+            "Intensity": 16.43,
+            "Uncertainty": 1.64,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 35.0,
+            "Intensity": 4.85,
+            "Uncertainty": 0.48,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "K40",
+            "Chain": "Misc",
+            "Energy_lib": 1460.82,
+            "Intensity": 10.55,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Co60",
+            "Chain": "Misc",
+            "Energy_lib": 1173.23,
+            "Intensity": 99.85,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Co60",
+            "Chain": "Misc",
+            "Energy_lib": 1332.49,
+            "Intensity": 99.98,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 69.67,
+            "Intensity": 4.69,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 103.18,
+            "Intensity": 29.19,
+            "Uncertainty": 0.16,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 41.54,
+            "Intensity": 30.16,
+            "Uncertainty": 1.28,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 45.24,
+            "Intensity": 0.04,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 14.09,
+            "Intensity": 8.88,
+            "Uncertainty": 0.89,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 59.54,
+            "Intensity": 36.0,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 144.4,
+            "Intensity": 33.07,
+            "Uncertainty": 3.31,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cm244m",
+            "Chain": "Misc",
+            "Energy_lib": 743.98,
+            "Intensity": 66.0,
+            "Uncertainty": 8.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cm244m",
+            "Chain": "Misc",
+            "Energy_lib": 897.84,
+            "Intensity": 28.0,
+            "Uncertainty": 8.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 86.48,
+            "Intensity": 12.26,
+            "Uncertainty": 0.12,
+            "Type": "Gamma"
+        }
+    ],
+    "ENDF/B-VII.1": [
+        {
+            "Isotope": "K40",
+            "Chain": "Misc",
+            "Energy_lib": 1460.822,
+            "Intensity": 10.6622,
+            "Uncertainty": 0.1822,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Co60",
+            "Chain": "Misc",
+            "Energy_lib": 1332.492,
+            "Intensity": 99.9826,
+            "Uncertainty": 0.0006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 475.365,
+            "Intensity": 1.477,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 563.246,
+            "Intensity": 8.338,
+            "Uncertainty": 0.014,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 569.331,
+            "Intensity": 15.3729,
+            "Uncertainty": 0.017,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 604.721,
+            "Intensity": 97.6197,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 795.864,
+            "Intensity": 85.4597,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 801.953,
+            "Intensity": 8.688,
+            "Uncertainty": 0.016,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1167.968,
+            "Intensity": 1.79,
+            "Uncertainty": 0.005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1365.185,
+            "Intensity": 3.017,
+            "Uncertainty": 0.008,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 40.943,
+            "Intensity": 16.9571,
+            "Uncertainty": 1.7072,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 41.599,
+            "Intensity": 30.6749,
+            "Uncertainty": 3.0882,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 47.098,
+            "Intensity": 6.0076,
+            "Uncertainty": 0.6048,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 48.308,
+            "Intensity": 1.3126,
+            "Uncertainty": 0.1321,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 69.673,
+            "Intensity": 4.7327,
+            "Uncertainty": 0.048,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 103.18,
+            "Intensity": 29.25,
+            "Uncertainty": 0.22,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.54,
+            "Intensity": 1.3617,
+            "Uncertainty": 0.1521,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.638,
+            "Intensity": 1.1652,
+            "Uncertainty": 0.1075,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 73.039,
+            "Intensity": 2.0443,
+            "Uncertainty": 0.2088,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 75.25,
+            "Intensity": 3.4354,
+            "Uncertainty": 0.3509,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 277.371,
+            "Intensity": 6.6,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 510.77,
+            "Intensity": 22.6,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 583.187,
+            "Intensity": 85.0,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 763.13,
+            "Intensity": 1.79,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 860.557,
+            "Intensity": 12.5,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 2614.511,
+            "Intensity": 99.754,
+            "Uncertainty": 0.004,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 9.86,
+            "Intensity": 1.3726,
+            "Uncertainty": 0.1016,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.828,
+            "Intensity": 12.6244,
+            "Uncertainty": 1.4396,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 13.005,
+            "Intensity": 9.801,
+            "Uncertainty": 0.5115,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 15.602,
+            "Intensity": 2.0164,
+            "Uncertainty": 0.1036,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 46.539,
+            "Intensity": 4.4539,
+            "Uncertainty": 0.1591,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.828,
+            "Intensity": 6.7361,
+            "Uncertainty": 0.7654,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 13.036,
+            "Intensity": 5.7739,
+            "Uncertainty": 0.5386,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 15.398,
+            "Intensity": 1.0888,
+            "Uncertainty": 0.1084,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 75.064,
+            "Intensity": 10.0586,
+            "Uncertainty": 1.0214,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 77.407,
+            "Intensity": 16.8446,
+            "Uncertainty": 1.7106,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 87.139,
+            "Intensity": 1.886,
+            "Uncertainty": 0.1915,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 87.665,
+            "Intensity": 3.656,
+            "Uncertainty": 0.3713,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 238.632,
+            "Intensity": 43.6,
+            "Uncertainty": 0.5307,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 300.087,
+            "Intensity": 3.3005,
+            "Uncertainty": 0.043,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.828,
+            "Intensity": 3.9632,
+            "Uncertainty": 0.4589,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 13.036,
+            "Intensity": 3.3921,
+            "Uncertainty": 0.3256,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 53.228,
+            "Intensity": 1.075,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 75.064,
+            "Intensity": 5.9169,
+            "Uncertainty": 0.6468,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 77.407,
+            "Intensity": 9.9035,
+            "Uncertainty": 1.0825,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 87.139,
+            "Intensity": 1.1083,
+            "Uncertainty": 0.1211,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 87.665,
+            "Intensity": 2.1483,
+            "Uncertainty": 0.2348,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 241.995,
+            "Intensity": 7.251,
+            "Uncertainty": 0.016,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 295.223,
+            "Intensity": 18.42,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 351.932,
+            "Intensity": 35.6,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 785.96,
+            "Intensity": 1.06,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 73.138,
+            "Intensity": 1.2275,
+            "Uncertainty": 0.1241,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 351.07,
+            "Intensity": 13.0211,
+            "Uncertainty": 0.1142,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.256,
+            "Intensity": 3.7415,
+            "Uncertainty": 0.4368,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.229,
+            "Intensity": 2.8736,
+            "Uncertainty": 0.1709,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 39.857,
+            "Intensity": 1.0638,
+            "Uncertainty": 0.0863,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 727.33,
+            "Intensity": 6.6686,
+            "Uncertainty": 0.0899,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 785.37,
+            "Intensity": 1.1018,
+            "Uncertainty": 0.0129,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1620.5,
+            "Intensity": 1.467,
+            "Uncertainty": 0.0321,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 609.32,
+            "Intensity": 45.49,
+            "Uncertainty": 0.16,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 665.447,
+            "Intensity": 1.531,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 768.36,
+            "Intensity": 4.894,
+            "Uncertainty": 0.011,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 806.18,
+            "Intensity": 1.264,
+            "Uncertainty": 0.005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 934.056,
+            "Intensity": 3.107,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1120.294,
+            "Intensity": 14.92,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1155.21,
+            "Intensity": 1.633,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1238.122,
+            "Intensity": 5.834,
+            "Uncertainty": 0.015,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1280.976,
+            "Intensity": 1.434,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1377.669,
+            "Intensity": 3.988,
+            "Uncertainty": 0.011,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1401.515,
+            "Intensity": 1.33,
+            "Uncertainty": 0.005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1407.988,
+            "Intensity": 2.394,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1509.21,
+            "Intensity": 2.13,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1661.274,
+            "Intensity": 1.047,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1729.595,
+            "Intensity": 2.878,
+            "Uncertainty": 0.008,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1764.491,
+            "Intensity": 15.3,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1847.429,
+            "Intensity": 2.025,
+            "Uncertainty": 0.009,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2118.514,
+            "Intensity": 1.16,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2204.059,
+            "Intensity": 4.924,
+            "Uncertainty": 0.018,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2447.7,
+            "Intensity": 1.548,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 11.716,
+            "Intensity": 8.3497,
+            "Uncertainty": 1.0216,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 14.296,
+            "Intensity": 7.5064,
+            "Uncertainty": 0.7995,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 16.9,
+            "Intensity": 1.4562,
+            "Uncertainty": 0.1671,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 81.368,
+            "Intensity": 14.5461,
+            "Uncertainty": 1.4711,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 84.145,
+            "Intensity": 23.9816,
+            "Uncertainty": 2.4254,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 94.616,
+            "Intensity": 2.712,
+            "Uncertainty": 0.2743,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 95.246,
+            "Intensity": 5.2688,
+            "Uncertainty": 0.5329,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 97.985,
+            "Intensity": 1.3108,
+            "Uncertainty": 0.1326,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 122.319,
+            "Intensity": 1.2093,
+            "Uncertainty": 0.0223,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 144.235,
+            "Intensity": 3.2665,
+            "Uncertainty": 0.0839,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 154.208,
+            "Intensity": 5.699,
+            "Uncertainty": 0.1614,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 269.463,
+            "Intensity": 13.9,
+            "Uncertainty": 0.3425,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 323.871,
+            "Intensity": 3.9893,
+            "Uncertainty": 0.0901,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 338.282,
+            "Intensity": 2.8356,
+            "Uncertainty": 0.069,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 445.033,
+            "Intensity": 1.2927,
+            "Uncertainty": 0.0457,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 240.986,
+            "Intensity": 4.1,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 186.211,
+            "Intensity": 3.59,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 13.52,
+            "Intensity": 1.6035,
+            "Uncertainty": 0.1604,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.96,
+            "Intensity": 16.1195,
+            "Uncertainty": 1.6231,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 16.132,
+            "Intensity": 18.4783,
+            "Uncertainty": 1.5548,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 19.179,
+            "Intensity": 4.1077,
+            "Uncertainty": 0.3467,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 89.957,
+            "Intensity": 2.3286,
+            "Uncertainty": 0.6485,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 93.347,
+            "Intensity": 4.1339,
+            "Uncertainty": 1.1513,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 99.505,
+            "Intensity": 1.26,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 129.065,
+            "Intensity": 2.5,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 209.248,
+            "Intensity": 3.97,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 270.245,
+            "Intensity": 3.55,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 328.004,
+            "Intensity": 3.04,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 338.32,
+            "Intensity": 11.4,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 409.46,
+            "Intensity": 2.02,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 463.002,
+            "Intensity": 4.45,
+            "Uncertainty": 0.24,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 755.313,
+            "Intensity": 1.03,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 772.291,
+            "Intensity": 1.52,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 794.942,
+            "Intensity": 4.31,
+            "Uncertainty": 0.14,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 835.704,
+            "Intensity": 1.7,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 911.196,
+            "Intensity": 26.2,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 964.786,
+            "Intensity": 4.99,
+            "Uncertainty": 0.17,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 968.96,
+            "Intensity": 15.9,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1588.2,
+            "Intensity": 3.06,
+            "Uncertainty": 0.12,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1630.618,
+            "Intensity": 1.52,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.33,
+            "Intensity": 3.948,
+            "Uncertainty": 0.367,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 15.21,
+            "Intensity": 4.7465,
+            "Uncertainty": 0.3992,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 17.994,
+            "Intensity": 1.0221,
+            "Uncertainty": 0.0867,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 84.373,
+            "Intensity": 1.22,
+            "Uncertainty": 0.0195,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.33,
+            "Intensity": 3.0879,
+            "Uncertainty": 0.3079,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 15.211,
+            "Intensity": 3.7176,
+            "Uncertainty": 0.344,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 13.3,
+            "Intensity": 7.0403,
+            "Uncertainty": 0.5426,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 63.29,
+            "Intensity": 3.665,
+            "Uncertainty": 0.3886,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 92.38,
+            "Intensity": 2.13,
+            "Uncertainty": 0.2028,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 12.96,
+            "Intensity": 11.842,
+            "Uncertainty": 1.2048,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 16.125,
+            "Intensity": 13.0815,
+            "Uncertainty": 1.1506,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 19.185,
+            "Intensity": 2.8832,
+            "Uncertainty": 0.2555,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 89.957,
+            "Intensity": 3.2893,
+            "Uncertainty": 0.3519,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 93.347,
+            "Intensity": 5.6318,
+            "Uncertainty": 0.6025,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 105.602,
+            "Intensity": 1.3247,
+            "Uncertainty": 0.1417,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 109.16,
+            "Intensity": 1.54,
+            "Uncertainty": 0.0523,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 143.76,
+            "Intensity": 10.96,
+            "Uncertainty": 0.1357,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 163.33,
+            "Intensity": 5.08,
+            "Uncertainty": 0.0647,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 185.715,
+            "Intensity": 57.2,
+            "Uncertainty": 0.7597,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 202.11,
+            "Intensity": 1.08,
+            "Uncertainty": 0.0227,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 205.311,
+            "Intensity": 5.01,
+            "Uncertainty": 0.0708,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 8.22,
+            "Intensity": 9.0,
+            "Uncertainty": 0.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 13.283,
+            "Intensity": 18.7757,
+            "Uncertainty": 1.8003,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 16.6,
+            "Intensity": 19.7696,
+            "Uncertainty": 1.5513,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 19.781,
+            "Intensity": 4.3365,
+            "Uncertainty": 0.3461,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 29.374,
+            "Intensity": 14.12,
+            "Uncertainty": 0.15,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 86.477,
+            "Intensity": 12.44,
+            "Uncertainty": 0.33,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 92.283,
+            "Intensity": 1.3982,
+            "Uncertainty": 0.1915,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 95.866,
+            "Intensity": 2.5077,
+            "Uncertainty": 0.3434,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 13.608,
+            "Intensity": 4.3216,
+            "Uncertainty": 0.4052,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 17.113,
+            "Intensity": 4.6978,
+            "Uncertainty": 0.3873,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 20.361,
+            "Intensity": 1.0338,
+            "Uncertainty": 0.0872,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 13.939,
+            "Intensity": 10.7295,
+            "Uncertainty": 1.0767,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 17.539,
+            "Intensity": 10.543,
+            "Uncertainty": 0.7042,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 21.129,
+            "Intensity": 2.4119,
+            "Uncertainty": 0.1606,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 26.345,
+            "Intensity": 2.27,
+            "Uncertainty": 0.1221,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 59.541,
+            "Intensity": 35.9,
+            "Uncertainty": 0.3658,
+            "Type": "Gamma"
+        }
+    ],
+    "JENDL-5": [
+        {
+            "Isotope": "K40",
+            "Chain": "Misc",
+            "Energy_lib": 1460.82,
+            "Intensity": 10.6619,
+            "Uncertainty": 0.1699,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Co60",
+            "Chain": "Misc",
+            "Energy_lib": 1173.23,
+            "Intensity": 99.85,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Co60",
+            "Chain": "Misc",
+            "Energy_lib": 1332.49,
+            "Intensity": 99.9826,
+            "Uncertainty": 0.0006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 475.365,
+            "Intensity": 1.477,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 563.246,
+            "Intensity": 8.338,
+            "Uncertainty": 0.014,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 569.331,
+            "Intensity": 15.373,
+            "Uncertainty": 0.017,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 604.721,
+            "Intensity": 97.6197,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 795.864,
+            "Intensity": 85.4597,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 801.953,
+            "Intensity": 8.688,
+            "Uncertainty": 0.016,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1167.97,
+            "Intensity": 1.79,
+            "Uncertainty": 0.005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1365.18,
+            "Intensity": 3.017,
+            "Uncertainty": 0.008,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 40.902,
+            "Intensity": 16.9325,
+            "Uncertainty": 0.4546,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 41.542,
+            "Intensity": 30.552,
+            "Uncertainty": 0.8202,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 47.0,
+            "Intensity": 12.1095,
+            "Uncertainty": 0.3251,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 69.673,
+            "Intensity": 4.7327,
+            "Uncertainty": 0.0322,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 103.18,
+            "Intensity": 29.25,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.6,
+            "Intensity": 2.4732,
+            "Uncertainty": 0.0574,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 72.804,
+            "Intensity": 1.83,
+            "Uncertainty": 0.0511,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 74.969,
+            "Intensity": 3.0755,
+            "Uncertainty": 0.0859,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 84.9,
+            "Intensity": 1.3706,
+            "Uncertainty": 0.0383,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 277.371,
+            "Intensity": 6.6,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 510.77,
+            "Intensity": 22.6,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 583.187,
+            "Intensity": 85.0,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 763.13,
+            "Intensity": 1.79,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 860.557,
+            "Intensity": 12.5,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 2614.51,
+            "Intensity": 99.754,
+            "Uncertainty": 0.004,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.8,
+            "Intensity": 22.6721,
+            "Uncertainty": 0.7804,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb210",
+            "Chain": "38U-chain",
+            "Energy_lib": 46.539,
+            "Intensity": 4.25,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.8,
+            "Intensity": 14.2693,
+            "Uncertainty": 0.3552,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 74.815,
+            "Intensity": 10.4567,
+            "Uncertainty": 0.3089,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 77.108,
+            "Intensity": 17.4943,
+            "Uncertainty": 0.5168,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 87.3,
+            "Intensity": 7.8375,
+            "Uncertainty": 0.2315,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 238.632,
+            "Intensity": 43.6,
+            "Uncertainty": 0.3488,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 300.087,
+            "Intensity": 3.3005,
+            "Uncertainty": 0.0305,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.8,
+            "Intensity": 11.9598,
+            "Uncertainty": 0.3436,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 53.228,
+            "Intensity": 1.075,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 74.815,
+            "Intensity": 5.8981,
+            "Uncertainty": 0.2779,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 77.108,
+            "Intensity": 9.8676,
+            "Uncertainty": 0.465,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 87.3,
+            "Intensity": 4.4207,
+            "Uncertainty": 0.2083,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 241.995,
+            "Intensity": 7.251,
+            "Uncertainty": 0.016,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 295.223,
+            "Intensity": 18.42,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 351.932,
+            "Intensity": 35.6,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 785.96,
+            "Intensity": 1.06,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 351.07,
+            "Intensity": 13.024,
+            "Uncertainty": 0.1197,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 10.3,
+            "Intensity": 7.0126,
+            "Uncertainty": 0.6094,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 39.857,
+            "Intensity": 1.0638,
+            "Uncertainty": 0.0863,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 727.33,
+            "Intensity": 6.6686,
+            "Uncertainty": 0.0897,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 785.37,
+            "Intensity": 1.1018,
+            "Uncertainty": 0.0128,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1620.5,
+            "Intensity": 1.467,
+            "Uncertainty": 0.032,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 609.32,
+            "Intensity": 45.49,
+            "Uncertainty": 0.16,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 665.447,
+            "Intensity": 1.531,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 768.36,
+            "Intensity": 4.894,
+            "Uncertainty": 0.011,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 806.18,
+            "Intensity": 1.264,
+            "Uncertainty": 0.005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 934.056,
+            "Intensity": 3.107,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1120.29,
+            "Intensity": 14.92,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1155.21,
+            "Intensity": 1.633,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1238.12,
+            "Intensity": 5.834,
+            "Uncertainty": 0.015,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1280.98,
+            "Intensity": 1.434,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1377.67,
+            "Intensity": 3.988,
+            "Uncertainty": 0.011,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1401.52,
+            "Intensity": 1.33,
+            "Uncertainty": 0.005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1407.99,
+            "Intensity": 2.394,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1509.21,
+            "Intensity": 2.13,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1661.27,
+            "Intensity": 1.047,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1729.6,
+            "Intensity": 2.878,
+            "Uncertainty": 0.008,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1764.49,
+            "Intensity": 15.3,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1847.43,
+            "Intensity": 2.025,
+            "Uncertainty": 0.009,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2118.51,
+            "Intensity": 1.16,
+            "Uncertainty": 0.006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2204.06,
+            "Intensity": 4.924,
+            "Uncertainty": 0.018,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2447.7,
+            "Intensity": 1.548,
+            "Uncertainty": 0.007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 11.7,
+            "Intensity": 22.8247,
+            "Uncertainty": 0.3772,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 81.07,
+            "Intensity": 15.2014,
+            "Uncertainty": 0.2971,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 83.78,
+            "Intensity": 25.0758,
+            "Uncertainty": 0.4901,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 94.9,
+            "Intensity": 11.4951,
+            "Uncertainty": 0.2247,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 122.319,
+            "Intensity": 1.2093,
+            "Uncertainty": 0.0139,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 144.235,
+            "Intensity": 3.2665,
+            "Uncertainty": 0.0695,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 154.208,
+            "Intensity": 5.699,
+            "Uncertainty": 0.139,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 269.463,
+            "Intensity": 13.9,
+            "Uncertainty": 0.278,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 323.871,
+            "Intensity": 3.9893,
+            "Uncertainty": 0.0695,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 338.282,
+            "Intensity": 2.8356,
+            "Uncertainty": 0.0556,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 445.033,
+            "Intensity": 1.2927,
+            "Uncertainty": 0.0417,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 240.986,
+            "Intensity": 4.1,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 186.211,
+            "Intensity": 3.64,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 13.52,
+            "Intensity": 1.6,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 99.509,
+            "Intensity": 1.26,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 129.065,
+            "Intensity": 2.42,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 209.253,
+            "Intensity": 3.89,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 270.245,
+            "Intensity": 3.46,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 328.0,
+            "Intensity": 2.95,
+            "Uncertainty": 0.12,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 338.32,
+            "Intensity": 11.27,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 409.462,
+            "Intensity": 1.92,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 463.004,
+            "Intensity": 4.4,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 674.75,
+            "Intensity": 2.1,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 772.291,
+            "Intensity": 1.49,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 794.947,
+            "Intensity": 4.25,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 835.71,
+            "Intensity": 1.61,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 911.204,
+            "Intensity": 25.8,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 964.766,
+            "Intensity": 4.99,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 968.971,
+            "Intensity": 15.8,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1588.2,
+            "Intensity": 3.22,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1630.63,
+            "Intensity": 1.51,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.3,
+            "Intensity": 8.4145,
+            "Uncertainty": 0.3903,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 84.373,
+            "Intensity": 1.188,
+            "Uncertainty": 0.019,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.3,
+            "Intensity": 7.1408,
+            "Uncertainty": 0.4122,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 13.3,
+            "Intensity": 5.8615,
+            "Uncertainty": 0.5348,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 63.29,
+            "Intensity": 3.665,
+            "Uncertainty": 0.255,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 92.38,
+            "Intensity": 2.13,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 13.0,
+            "Intensity": 23.8098,
+            "Uncertainty": 1.0512,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 19.55,
+            "Intensity": 63.0,
+            "Uncertainty": 3.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 89.953,
+            "Intensity": 3.49,
+            "Uncertainty": 0.0736,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 93.35,
+            "Intensity": 5.6452,
+            "Uncertainty": 0.1191,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 105.0,
+            "Intensity": 2.6894,
+            "Uncertainty": 0.0568,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 109.19,
+            "Intensity": 1.66,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 143.76,
+            "Intensity": 10.96,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 163.356,
+            "Intensity": 5.08,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 185.715,
+            "Intensity": 57.0,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 202.12,
+            "Intensity": 1.08,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 205.316,
+            "Intensity": 5.02,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 13.3,
+            "Intensity": 34.8949,
+            "Uncertainty": 0.8867,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 29.374,
+            "Intensity": 14.12,
+            "Uncertainty": 0.15,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 86.477,
+            "Intensity": 12.44,
+            "Uncertainty": 0.33,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 92.287,
+            "Intensity": 2.1793,
+            "Uncertainty": 0.1101,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 95.868,
+            "Intensity": 3.5069,
+            "Uncertainty": 0.1772,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 108.0,
+            "Intensity": 1.686,
+            "Uncertainty": 0.0852,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 13.6,
+            "Intensity": 9.6189,
+            "Uncertainty": 0.3719,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 13.9,
+            "Intensity": 36.4879,
+            "Uncertainty": 2.9732,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 26.345,
+            "Intensity": 2.27,
+            "Uncertainty": 0.12,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 59.541,
+            "Intensity": 35.9,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        }
+    ],
+    "JEFF-4.0": [
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 32.194,
+            "Intensity": 43.9843,
+            "Uncertainty": 1.7671,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 36.4,
+            "Intensity": 16.0064,
+            "Uncertainty": 0.6867,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 242.76,
+            "Intensity": 2.41,
+            "Uncertainty": 0.31,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 326.585,
+            "Intensity": 1.71,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 475.365,
+            "Intensity": 147.9,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134",
+            "Chain": "Cs",
+            "Energy_lib": 1167.97,
+            "Intensity": 179.099,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 11.246,
+            "Intensity": 9.2,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 30.973,
+            "Intensity": 16.4269,
+            "Uncertainty": 1.6427,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 35.0,
+            "Intensity": 4.8459,
+            "Uncertainty": 0.4846,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 35.8,
+            "Intensity": 1.1006,
+            "Uncertainty": 0.1101,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cs134m",
+            "Chain": "Cs",
+            "Energy_lib": 127.501,
+            "Intensity": 100.0,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ba137m",
+            "Chain": "Cs",
+            "Energy_lib": 36.4,
+            "Intensity": 138.837,
+            "Uncertainty": 6.6754,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 75.422,
+            "Intensity": 16.9,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 83.367,
+            "Intensity": 19.3,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 89.486,
+            "Intensity": 15.8,
+            "Uncertainty": 1.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 94.219,
+            "Intensity": 1.41,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 97.431,
+            "Intensity": 76.7,
+            "Uncertainty": 1.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 100.979,
+            "Intensity": 2.41,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 113.419,
+            "Intensity": 2.21,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 151.624,
+            "Intensity": 1.033,
+            "Uncertainty": 0.027,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 171.129,
+            "Intensity": 6.48,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 172.853,
+            "Intensity": 7.36,
+            "Uncertainty": 0.21,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 537.862,
+            "Intensity": 2.16,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 655.972,
+            "Intensity": 4.2,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Sm153",
+            "Chain": "Misc",
+            "Energy_lib": 710.165,
+            "Intensity": 62.0,
+            "Uncertainty": 8.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 84.9,
+            "Intensity": 152.792,
+            "Uncertainty": 5.5487,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 211.52,
+            "Intensity": 18.0,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 233.37,
+            "Intensity": 31.0,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 252.71,
+            "Intensity": 78.0,
+            "Uncertainty": 2.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 486.08,
+            "Intensity": 4.9,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 588.108,
+            "Intensity": 6.0,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 650.27,
+            "Intensity": 4.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 705.34,
+            "Intensity": 2.2,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 722.26,
+            "Intensity": 24.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 748.87,
+            "Intensity": 4.6,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 763.45,
+            "Intensity": 180.0,
+            "Uncertainty": 2.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 821.48,
+            "Intensity": 4.1,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 883.59,
+            "Intensity": 3.1,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 927.64,
+            "Intensity": 12.8,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 982.7,
+            "Intensity": 20.4,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 1093.9,
+            "Intensity": 44.0,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 1160.96,
+            "Intensity": 1.1,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 1185.57,
+            "Intensity": 1.7,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Tl208",
+            "Chain": "Th-chain",
+            "Energy_lib": 1283.04,
+            "Intensity": 5.2,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 115.183,
+            "Intensity": 62.4,
+            "Uncertainty": 2.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 123.449,
+            "Intensity": 5.2,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 176.64,
+            "Intensity": 5.2,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb212",
+            "Chain": "Th-chain",
+            "Energy_lib": 415.272,
+            "Intensity": 14.4,
+            "Uncertainty": 2.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 53.227,
+            "Intensity": 106.0,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 196.2,
+            "Intensity": 6.9,
+            "Uncertainty": 0.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 258.87,
+            "Intensity": 53.18,
+            "Uncertainty": 0.36,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 274.8,
+            "Intensity": 36.2,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 305.26,
+            "Intensity": 3.15,
+            "Uncertainty": 0.21,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 314.32,
+            "Intensity": 7.7,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 462.0,
+            "Intensity": 21.3,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 487.09,
+            "Intensity": 43.3,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 533.66,
+            "Intensity": 18.2,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 538.41,
+            "Intensity": 1.96,
+            "Uncertainty": 0.27,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 580.13,
+            "Intensity": 36.9,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 785.96,
+            "Intensity": 106.4,
+            "Uncertainty": 1.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pb214",
+            "Chain": "38U-chain",
+            "Energy_lib": 839.04,
+            "Intensity": 58.7,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 10.3,
+            "Intensity": 101.626,
+            "Uncertainty": 11.3744,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 70.832,
+            "Intensity": 72.652,
+            "Uncertainty": 3.7521,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 72.871,
+            "Intensity": 123.139,
+            "Uncertainty": 6.231,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi211",
+            "Chain": "35U-chain",
+            "Energy_lib": 82.6,
+            "Intensity": 54.4299,
+            "Uncertainty": 2.863,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 11.1,
+            "Intensity": 5.9624,
+            "Uncertainty": 0.6014,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 39.858,
+            "Intensity": 106.993,
+            "Uncertainty": 0.9999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 70.832,
+            "Intensity": 5.2528,
+            "Uncertainty": 0.291,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 72.871,
+            "Intensity": 8.9031,
+            "Uncertainty": 0.4846,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 76.862,
+            "Intensity": 3.8944,
+            "Uncertainty": 0.1435,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 79.29,
+            "Intensity": 6.5233,
+            "Uncertainty": 0.2311,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 82.6,
+            "Intensity": 3.9353,
+            "Uncertainty": 0.2215,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 89.8,
+            "Intensity": 2.9274,
+            "Uncertainty": 0.1117,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 288.18,
+            "Intensity": 31.9978,
+            "Uncertainty": 1.9999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 328.04,
+            "Intensity": 12.0992,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 433.5,
+            "Intensity": 1.0999,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 452.98,
+            "Intensity": 33.9977,
+            "Uncertainty": 2.9998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 473.4,
+            "Intensity": 4.3997,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 492.84,
+            "Intensity": 3.8997,
+            "Uncertainty": 0.9999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 785.37,
+            "Intensity": 111.015,
+            "Uncertainty": 1.0001,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 893.408,
+            "Intensity": 38.005,
+            "Uncertainty": 1.0001,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 952.12,
+            "Intensity": 14.0019,
+            "Uncertainty": 4.0005,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1073.6,
+            "Intensity": 1.5402,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1078.63,
+            "Intensity": 55.0073,
+            "Uncertainty": 2.0003,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1512.7,
+            "Intensity": 29.0038,
+            "Uncertainty": 1.0001,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1620.74,
+            "Intensity": 151.02,
+            "Uncertainty": 3.0004,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1679.45,
+            "Intensity": 7.0009,
+            "Uncertainty": 1.0001,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi212",
+            "Chain": "Th-chain",
+            "Energy_lib": 1805.96,
+            "Intensity": 12.0016,
+            "Uncertainty": 3.0004,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 11.1,
+            "Intensity": 66.4041,
+            "Uncertainty": 6.7459,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 62.5,
+            "Intensity": 1.16,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 76.862,
+            "Intensity": 42.5335,
+            "Uncertainty": 1.7537,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 79.29,
+            "Intensity": 71.2455,
+            "Uncertainty": 2.8481,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 89.8,
+            "Intensity": 31.9719,
+            "Uncertainty": 1.3555,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 216.086,
+            "Intensity": 2.9994,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 252.8,
+            "Intensity": 1.1698,
+            "Uncertainty": 0.18,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 255.866,
+            "Intensity": 2.5195,
+            "Uncertainty": 0.24,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 268.8,
+            "Intensity": 1.6097,
+            "Uncertainty": 0.18,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 269.946,
+            "Intensity": 1.5997,
+            "Uncertainty": 0.16,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 273.8,
+            "Intensity": 11.9975,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 283.785,
+            "Intensity": 3.1993,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 291.195,
+            "Intensity": 1.6497,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 329.375,
+            "Intensity": 4.0991,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 348.164,
+            "Intensity": 2.1995,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 348.92,
+            "Intensity": 12.2974,
+            "Uncertainty": 3.1993,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 376.524,
+            "Intensity": 2.1995,
+            "Uncertainty": 0.2999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 386.77,
+            "Intensity": 29.5938,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 388.88,
+            "Intensity": 39.3917,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 389.694,
+            "Intensity": 1.1498,
+            "Uncertainty": 0.16,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 394.05,
+            "Intensity": 1.2697,
+            "Uncertainty": 0.18,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 408.903,
+            "Intensity": 1.4597,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 452.92,
+            "Intensity": 3.0993,
+            "Uncertainty": 0.3999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 454.77,
+            "Intensity": 28.794,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 461.0,
+            "Intensity": 5.7988,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 469.76,
+            "Intensity": 13.2972,
+            "Uncertainty": 1.4997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 474.41,
+            "Intensity": 9.1981,
+            "Uncertainty": 0.5999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 484.142,
+            "Intensity": 2.4795,
+            "Uncertainty": 0.3099,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 485.92,
+            "Intensity": 2.0996,
+            "Uncertainty": 0.3999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 494.2,
+            "Intensity": 1.0998,
+            "Uncertainty": 0.2999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 500.082,
+            "Intensity": 3.7992,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 536.77,
+            "Intensity": 6.0987,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 541.401,
+            "Intensity": 52.489,
+            "Uncertainty": 1.5997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 547.6,
+            "Intensity": 3.3993,
+            "Uncertainty": 0.2999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 550.761,
+            "Intensity": 24.6948,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 570.841,
+            "Intensity": 4.709,
+            "Uncertainty": 0.23,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 575.381,
+            "Intensity": 23.0951,
+            "Uncertainty": 1.4997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 595.23,
+            "Intensity": 1.7396,
+            "Uncertainty": 0.15,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 607.7,
+            "Intensity": 9.7979,
+            "Uncertainty": 0.8998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 615.73,
+            "Intensity": 5.4989,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 617.0,
+            "Intensity": 2.6994,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 639.07,
+            "Intensity": 2.2295,
+            "Uncertainty": 0.21,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 639.67,
+            "Intensity": 3.3993,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 649.18,
+            "Intensity": 5.3989,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 658.7,
+            "Intensity": 1.6996,
+            "Uncertainty": 0.3999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 665.453,
+            "Intensity": 152.968,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 699.82,
+            "Intensity": 1.5997,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 704.9,
+            "Intensity": 5.0989,
+            "Uncertainty": 0.9998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 708.8,
+            "Intensity": 1.1898,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 722.98,
+            "Intensity": 3.6992,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 725.088,
+            "Intensity": 4.3991,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 752.84,
+            "Intensity": 12.5974,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 762.137,
+            "Intensity": 9.1981,
+            "Uncertainty": 0.8998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 764.767,
+            "Intensity": 16.8965,
+            "Uncertainty": 0.9998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 786.1,
+            "Intensity": 30.9935,
+            "Uncertainty": 4.9989,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 787.518,
+            "Intensity": 122.674,
+            "Uncertainty": 2.6994,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 788.6,
+            "Intensity": 1.4997,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 806.174,
+            "Intensity": 126.173,
+            "Uncertainty": 0.5999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 815.0,
+            "Intensity": 3.8992,
+            "Uncertainty": 0.2999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 821.18,
+            "Intensity": 16.5965,
+            "Uncertainty": 0.9998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 826.3,
+            "Intensity": 12.8973,
+            "Uncertainty": 1.0998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 832.39,
+            "Intensity": 3.4993,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 846.796,
+            "Intensity": 6.1987,
+            "Uncertainty": 0.4899,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 904.29,
+            "Intensity": 6.5986,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 915.74,
+            "Intensity": 2.2995,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 930.2,
+            "Intensity": 4.2991,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 939.6,
+            "Intensity": 1.5997,
+            "Uncertainty": 0.3999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 943.34,
+            "Intensity": 1.6996,
+            "Uncertainty": 0.2999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 976.634,
+            "Intensity": 55.7883,
+            "Uncertainty": 0.7998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1003.6,
+            "Intensity": 18.6961,
+            "Uncertainty": 1.1997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1067.2,
+            "Intensity": 2.3995,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1077.42,
+            "Intensity": 85.0821,
+            "Uncertainty": 0.9998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1103.64,
+            "Intensity": 10.5978,
+            "Uncertainty": 1.4997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1104.79,
+            "Intensity": 7.2985,
+            "Uncertainty": 1.3997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1122.14,
+            "Intensity": 43.2909,
+            "Uncertainty": 2.1995,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1130.29,
+            "Intensity": 3.5992,
+            "Uncertainty": 0.2999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1155.19,
+            "Intensity": 163.466,
+            "Uncertainty": 0.6999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1167.3,
+            "Intensity": 1.2297,
+            "Uncertainty": 0.17,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1181.58,
+            "Intensity": 11.3976,
+            "Uncertainty": 0.5999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1207.68,
+            "Intensity": 45.3905,
+            "Uncertainty": 1.1997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1259.18,
+            "Intensity": 142.97,
+            "Uncertainty": 0.8998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1275.33,
+            "Intensity": 117.075,
+            "Uncertainty": 1.7996,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1280.96,
+            "Intensity": 143.47,
+            "Uncertainty": 0.5999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1284.0,
+            "Intensity": 1.2997,
+            "Uncertainty": 0.5999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1379.69,
+            "Intensity": 158.367,
+            "Uncertainty": 0.9998,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1385.31,
+            "Intensity": 79.4833,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1526.98,
+            "Intensity": 11.5976,
+            "Uncertainty": 1.5997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1557.05,
+            "Intensity": 16.9964,
+            "Uncertainty": 1.5997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1583.22,
+            "Intensity": 70.6852,
+            "Uncertainty": 0.4999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1594.73,
+            "Intensity": 27.3942,
+            "Uncertainty": 1.4997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1599.31,
+            "Intensity": 32.1932,
+            "Uncertainty": 1.4997,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1608.69,
+            "Intensity": 64.9864,
+            "Uncertainty": 5.9987,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1665.8,
+            "Intensity": 1.4997,
+            "Uncertainty": 0.5999,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1813.73,
+            "Intensity": 1.0798,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 1854.48,
+            "Intensity": 39.5917,
+            "Uncertainty": 4.599,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2147.9,
+            "Intensity": 1.3397,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Bi214",
+            "Chain": "38U-chain",
+            "Energy_lib": 2660.64,
+            "Intensity": 61.987,
+            "Uncertainty": 19.9958,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Po212m",
+            "Chain": "Th-chain",
+            "Energy_lib": 583.191,
+            "Intensity": 66.1184,
+            "Uncertainty": 2.9605,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Po212m",
+            "Chain": "Th-chain",
+            "Energy_lib": 2614.53,
+            "Intensity": 100.0,
+            "Uncertainty": 4.2763,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 9.9,
+            "Intensity": 1.58,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 14.37,
+            "Intensity": 1.85,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 104.04,
+            "Intensity": 1.94,
+            "Uncertainty": 0.21,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 106.78,
+            "Intensity": 2.33,
+            "Uncertainty": 0.14,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 114.7,
+            "Intensity": 1.0,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 158.635,
+            "Intensity": 71.3,
+            "Uncertainty": 1.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 251.6,
+            "Intensity": 5.5,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 255.2,
+            "Intensity": 4.8,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 328.38,
+            "Intensity": 20.3,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 334.01,
+            "Intensity": 10.0,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 342.78,
+            "Intensity": 22.6,
+            "Uncertainty": 1.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 372.86,
+            "Intensity": 5.1,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 376.26,
+            "Intensity": 1.3,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 487.5,
+            "Intensity": 1.1,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5151.98,
+            "Intensity": 2.1,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5173.1,
+            "Intensity": 2.6,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5237.12,
+            "Intensity": 4.1,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5259.14,
+            "Intensity": 4.2,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5283.65,
+            "Intensity": 9.3,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5288.19,
+            "Intensity": 16.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5339.37,
+            "Intensity": 13.0,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5366.37,
+            "Intensity": 13.0,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5432.83,
+            "Intensity": 50.0,
+            "Uncertainty": 8.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5434.6,
+            "Intensity": 160.0,
+            "Uncertainty": 24.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5502.12,
+            "Intensity": 74.0,
+            "Uncertainty": 25.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5857.52,
+            "Intensity": 32.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra223",
+            "Chain": "35U-chain",
+            "Energy_lib": 5871.63,
+            "Intensity": 100.0,
+            "Uncertainty": 20.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 11.7,
+            "Intensity": 40.8422,
+            "Uncertainty": 4.5913,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 81.07,
+            "Intensity": 13.0236,
+            "Uncertainty": 0.6528,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 83.78,
+            "Intensity": 21.6339,
+            "Uncertainty": 1.0628,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra224",
+            "Chain": "Th-chain",
+            "Energy_lib": 94.9,
+            "Intensity": 9.8081,
+            "Uncertainty": 0.5009,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 11.7,
+            "Intensity": 85.5895,
+            "Uncertainty": 9.616,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 81.07,
+            "Intensity": 19.2442,
+            "Uncertainty": 0.9602,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 83.78,
+            "Intensity": 31.9671,
+            "Uncertainty": 1.5631,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra226",
+            "Chain": "38U-chain",
+            "Energy_lib": 94.9,
+            "Intensity": 14.4928,
+            "Uncertainty": 0.737,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.88,
+            "Intensity": 30.0,
+            "Uncertainty": 6.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 13.52,
+            "Intensity": 160.0,
+            "Uncertainty": 10.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ra228",
+            "Chain": "Th-chain",
+            "Energy_lib": 26.4,
+            "Intensity": 14.0,
+            "Uncertainty": 5.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 18.415,
+            "Intensity": 1.9,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 56.88,
+            "Intensity": 2.0,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 57.752,
+            "Intensity": 47.0,
+            "Uncertainty": 1.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 77.34,
+            "Intensity": 2.7,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 99.505,
+            "Intensity": 126.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 100.41,
+            "Intensity": 11.4,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 105.0,
+            "Intensity": 190.847,
+            "Uncertainty": 49.0857,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 114.56,
+            "Intensity": 1.02,
+            "Uncertainty": 0.22,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 135.507,
+            "Intensity": 2.4,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 137.936,
+            "Intensity": 2.8,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 140.999,
+            "Intensity": 4.5,
+            "Uncertainty": 0.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 145.842,
+            "Intensity": 16.9,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 153.967,
+            "Intensity": 75.4,
+            "Uncertainty": 2.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 168.53,
+            "Intensity": 1.11,
+            "Uncertainty": 0.27,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 173.96,
+            "Intensity": 3.6,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 184.547,
+            "Intensity": 5.4,
+            "Uncertainty": 1.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 191.351,
+            "Intensity": 13.3,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 199.402,
+            "Intensity": 29.9,
+            "Uncertainty": 2.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 204.029,
+            "Intensity": 11.4,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 214.89,
+            "Intensity": 3.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 223.793,
+            "Intensity": 5.8,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 231.42,
+            "Intensity": 2.6,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 257.482,
+            "Intensity": 2.86,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 263.58,
+            "Intensity": 4.3,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 278.8,
+            "Intensity": 20.4,
+            "Uncertainty": 2.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 282.02,
+            "Intensity": 9.0,
+            "Uncertainty": 3.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 321.646,
+            "Intensity": 23.2,
+            "Uncertainty": 1.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 326.04,
+            "Intensity": 3.5,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 332.371,
+            "Intensity": 37.0,
+            "Uncertainty": 6.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 340.969,
+            "Intensity": 40.5,
+            "Uncertainty": 2.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 356.7,
+            "Intensity": 1.78,
+            "Uncertainty": 0.21,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 377.99,
+            "Intensity": 2.6,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 389.32,
+            "Intensity": 1.08,
+            "Uncertainty": 0.17,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 397.95,
+            "Intensity": 2.9,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 415.96,
+            "Intensity": 1.38,
+            "Uncertainty": 0.23,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 419.38,
+            "Intensity": 2.2,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 440.45,
+            "Intensity": 12.8,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 449.11,
+            "Intensity": 5.0,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 452.5,
+            "Intensity": 1.99,
+            "Uncertainty": 0.19,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 457.18,
+            "Intensity": 1.6,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 470.21,
+            "Intensity": 1.4,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 471.77,
+            "Intensity": 3.4,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 474.79,
+            "Intensity": 2.3,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 478.4,
+            "Intensity": 22.4,
+            "Uncertainty": 1.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 490.33,
+            "Intensity": 1.16,
+            "Uncertainty": 0.25,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 492.29,
+            "Intensity": 2.5,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 503.819,
+            "Intensity": 17.1,
+            "Uncertainty": 1.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 508.955,
+            "Intensity": 51.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 515.12,
+            "Intensity": 5.1,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 520.16,
+            "Intensity": 7.0,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 523.129,
+            "Intensity": 12.9,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 540.67,
+            "Intensity": 2.7,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 546.445,
+            "Intensity": 19.9,
+            "Uncertainty": 1.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 548.73,
+            "Intensity": 2.4,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 555.07,
+            "Intensity": 4.8,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 570.88,
+            "Intensity": 19.0,
+            "Uncertainty": 5.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 572.1,
+            "Intensity": 15.6,
+            "Uncertainty": 1.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 583.391,
+            "Intensity": 12.0,
+            "Uncertainty": 1.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 610.65,
+            "Intensity": 2.4,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 616.21,
+            "Intensity": 8.4,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 620.32,
+            "Intensity": 8.4,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 626.8,
+            "Intensity": 1.5,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 640.32,
+            "Intensity": 5.7,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 649.02,
+            "Intensity": 3.32,
+            "Uncertainty": 0.36,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 663.88,
+            "Intensity": 2.9,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 666.45,
+            "Intensity": 5.8,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 671.95,
+            "Intensity": 2.7,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 677.08,
+            "Intensity": 6.5,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 688.12,
+            "Intensity": 7.0,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 701.742,
+            "Intensity": 18.1,
+            "Uncertainty": 1.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 707.42,
+            "Intensity": 16.2,
+            "Uncertainty": 1.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 718.3,
+            "Intensity": 1.9,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 726.88,
+            "Intensity": 68.0,
+            "Uncertainty": 8.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 737.74,
+            "Intensity": 3.9,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 755.313,
+            "Intensity": 103.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 772.291,
+            "Intensity": 152.0,
+            "Uncertainty": 6.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 774.07,
+            "Intensity": 6.2,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 776.51,
+            "Intensity": 2.0,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 791.43,
+            "Intensity": 1.4,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 792.69,
+            "Intensity": 8.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 816.82,
+            "Intensity": 3.1,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 824.931,
+            "Intensity": 5.3,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 830.481,
+            "Intensity": 61.0,
+            "Uncertainty": 6.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 835.704,
+            "Intensity": 170.0,
+            "Uncertainty": 7.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 840.372,
+            "Intensity": 97.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 853.96,
+            "Intensity": 1.24,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 870.47,
+            "Intensity": 4.6,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 873.1,
+            "Intensity": 3.2,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 874.45,
+            "Intensity": 5.0,
+            "Uncertainty": 1.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 877.38,
+            "Intensity": 1.4,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 887.26,
+            "Intensity": 2.9,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 901.38,
+            "Intensity": 1.7,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 904.2,
+            "Intensity": 78.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 919.03,
+            "Intensity": 2.8,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 947.976,
+            "Intensity": 11.1,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 958.59,
+            "Intensity": 29.0,
+            "Uncertainty": 5.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 975.98,
+            "Intensity": 5.2,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 979.49,
+            "Intensity": 2.8,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 987.87,
+            "Intensity": 14.0,
+            "Uncertainty": 6.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 988.65,
+            "Intensity": 8.1,
+            "Uncertainty": 1.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1017.94,
+            "Intensity": 3.0,
+            "Uncertainty": 3.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1019.88,
+            "Intensity": 2.2,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1039.83,
+            "Intensity": 5.6,
+            "Uncertainty": 1.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1053.11,
+            "Intensity": 1.4,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1054.13,
+            "Intensity": 1.9,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1062.57,
+            "Intensity": 1.1,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1103.43,
+            "Intensity": 1.02,
+            "Uncertainty": 0.11,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1110.6,
+            "Intensity": 28.4,
+            "Uncertainty": 2.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1117.65,
+            "Intensity": 6.1,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1153.27,
+            "Intensity": 14.8,
+            "Uncertainty": 1.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1164.55,
+            "Intensity": 6.7,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1175.33,
+            "Intensity": 2.5,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1217.03,
+            "Intensity": 2.2,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1247.1,
+            "Intensity": 52.4,
+            "Uncertainty": 2.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1250.06,
+            "Intensity": 6.5,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1309.76,
+            "Intensity": 2.0,
+            "Uncertainty": 0.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1315.33,
+            "Intensity": 1.5,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1347.5,
+            "Intensity": 1.6,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1357.81,
+            "Intensity": 2.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1374.24,
+            "Intensity": 1.96,
+            "Uncertainty": 0.14,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1401.52,
+            "Intensity": 1.3,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1415.55,
+            "Intensity": 2.2,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1430.99,
+            "Intensity": 3.7,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1459.13,
+            "Intensity": 87.0,
+            "Uncertainty": 5.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1469.74,
+            "Intensity": 2.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1495.9,
+            "Intensity": 92.0,
+            "Uncertainty": 3.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1501.59,
+            "Intensity": 51.3,
+            "Uncertainty": 1.7,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1548.65,
+            "Intensity": 4.0,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1560.02,
+            "Intensity": 2.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1580.53,
+            "Intensity": 62.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1625.09,
+            "Intensity": 27.0,
+            "Uncertainty": 2.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1630.62,
+            "Intensity": 152.0,
+            "Uncertainty": 6.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1638.27,
+            "Intensity": 46.0,
+            "Uncertainty": 3.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1666.51,
+            "Intensity": 17.3,
+            "Uncertainty": 0.9,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1677.66,
+            "Intensity": 5.7,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1700.62,
+            "Intensity": 1.05,
+            "Uncertainty": 0.25,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1724.19,
+            "Intensity": 3.0,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1842.15,
+            "Intensity": 3.7,
+            "Uncertainty": 0.6,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Ac228",
+            "Chain": "Th-chain",
+            "Energy_lib": 1907.14,
+            "Intensity": 1.24,
+            "Uncertainty": 0.13,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 84.373,
+            "Intensity": 119.0,
+            "Uncertainty": 3.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 85.43,
+            "Intensity": 1.811,
+            "Uncertainty": 0.0621,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 88.47,
+            "Intensity": 2.9834,
+            "Uncertainty": 0.0981,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 100.0,
+            "Intensity": 1.3664,
+            "Uncertainty": 0.0488,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 131.612,
+            "Intensity": 12.7,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 166.41,
+            "Intensity": 10.04,
+            "Uncertainty": 0.14,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 205.99,
+            "Intensity": 1.88,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th228",
+            "Chain": "Th-chain",
+            "Energy_lib": 215.985,
+            "Intensity": 24.6,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 12.742,
+            "Intensity": 8.1269,
+            "Uncertainty": 0.8127,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 59.0,
+            "Intensity": 100.0,
+            "Uncertainty": 20.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th232",
+            "Chain": "Th-chain",
+            "Energy_lib": 126.0,
+            "Intensity": 30.0,
+            "Uncertainty": 14.6667,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 62.88,
+            "Intensity": 1.64,
+            "Uncertainty": 0.28,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 83.31,
+            "Intensity": 6.1,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 92.287,
+            "Intensity": 1.3039,
+            "Uncertainty": 0.8214,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 95.868,
+            "Intensity": 2.1236,
+            "Uncertainty": 1.3376,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Th234",
+            "Chain": "38U-chain",
+            "Energy_lib": 112.81,
+            "Intensity": 21.5,
+            "Uncertainty": 2.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 10.0,
+            "Intensity": 15.0008,
+            "Uncertainty": 1.0001,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 13.6,
+            "Intensity": 59.5414,
+            "Uncertainty": 6.9163,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 73.92,
+            "Intensity": 1.2901,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 98.439,
+            "Intensity": 1.1404,
+            "Uncertainty": 0.1445,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 258.227,
+            "Intensity": 7.3837,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 342.417,
+            "Intensity": 1.0805,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 368.056,
+            "Intensity": 4.5222,
+            "Uncertainty": 0.08,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 404.236,
+            "Intensity": 2.5813,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 470.125,
+            "Intensity": 1.4607,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 497.905,
+            "Intensity": 3.5718,
+            "Uncertainty": 0.1801,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 687.443,
+            "Intensity": 2.4912,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 725.473,
+            "Intensity": 3.2016,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 766.361,
+            "Intensity": 32.3161,
+            "Uncertainty": 0.4002,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 778.292,
+            "Intensity": 1.3107,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 786.272,
+            "Intensity": 5.3627,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 921.72,
+            "Intensity": 1.2756,
+            "Uncertainty": 0.02,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 945.961,
+            "Intensity": 1.0605,
+            "Uncertainty": 0.014,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 1041.86,
+            "Intensity": 1.2106,
+            "Uncertainty": 0.1101,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 1234.62,
+            "Intensity": 100.65,
+            "Uncertainty": 1.3007,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 1469.3,
+            "Intensity": 94.547,
+            "Uncertainty": 1.2006,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pa234m",
+            "Chain": "38U-chain",
+            "Energy_lib": 1492.84,
+            "Intensity": 4.9024,
+            "Uncertainty": 0.3001,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 13.409,
+            "Intensity": 23.1542,
+            "Uncertainty": 2.3154,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 89.953,
+            "Intensity": 3.6212,
+            "Uncertainty": 0.3621,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 93.35,
+            "Intensity": 5.9073,
+            "Uncertainty": 0.5907,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 105.61,
+            "Intensity": 1.3055,
+            "Uncertainty": 0.1306,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 109.18,
+            "Intensity": 2.82,
+            "Uncertainty": 0.15,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 143.76,
+            "Intensity": 19.17,
+            "Uncertainty": 0.12,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 163.36,
+            "Intensity": 8.88,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 185.714,
+            "Intensity": 100.0,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 194.94,
+            "Intensity": 1.12,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 202.11,
+            "Intensity": 1.89,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "U235",
+            "Chain": "35U-chain",
+            "Energy_lib": 205.31,
+            "Intensity": 8.77,
+            "Uncertainty": 0.05,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 46.53,
+            "Intensity": 10.9,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 57.104,
+            "Intensity": 38.1,
+            "Uncertainty": 2.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 63.9,
+            "Intensity": 1.07,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 70.49,
+            "Intensity": 1.07,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 74.54,
+            "Intensity": 1.2,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 87.99,
+            "Intensity": 14.3,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 92.287,
+            "Intensity": 160.302,
+            "Uncertainty": 9.4361,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 94.64,
+            "Intensity": 66.0,
+            "Uncertainty": 7.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 106.15,
+            "Intensity": 5.09,
+            "Uncertainty": 0.29,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 108.0,
+            "Intensity": 120.936,
+            "Uncertainty": 7.2163,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 108.7,
+            "Intensity": 7.1,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 117.702,
+            "Intensity": 17.1,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 131.101,
+            "Intensity": 8.4,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 134.285,
+            "Intensity": 6.9,
+            "Uncertainty": 0.5,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 143.249,
+            "Intensity": 42.0,
+            "Uncertainty": 4.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 151.414,
+            "Intensity": 23.4,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 155.239,
+            "Intensity": 8.8,
+            "Uncertainty": 0.8,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 162.41,
+            "Intensity": 3.3,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 169.156,
+            "Intensity": 6.72,
+            "Uncertainty": 0.03,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 170.59,
+            "Intensity": 2.0,
+            "Uncertainty": 0.4,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 176.12,
+            "Intensity": 1.5,
+            "Uncertainty": 0.3,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 180.81,
+            "Intensity": 1.6,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 191.46,
+            "Intensity": 1.9,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 193.26,
+            "Intensity": 4.4,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 194.67,
+            "Intensity": 3.3,
+            "Uncertainty": 0.1,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 196.86,
+            "Intensity": 2.1,
+            "Uncertainty": 0.01,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 201.62,
+            "Intensity": 3.92,
+            "Uncertainty": 0.09,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 209.19,
+            "Intensity": 1.5,
+            "Uncertainty": 0.15,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 212.29,
+            "Intensity": 17.0,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 214.01,
+            "Intensity": 3.7,
+            "Uncertainty": 0.2,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 237.86,
+            "Intensity": 5.73,
+            "Uncertainty": 0.06,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 257.09,
+            "Intensity": 2.0,
+            "Uncertainty": 1.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Np237",
+            "Chain": "Misc",
+            "Energy_lib": 279.65,
+            "Intensity": 1.08,
+            "Uncertainty": 0.04,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 14.091,
+            "Intensity": 8.8772,
+            "Uncertainty": 0.8877,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 45.242,
+            "Intensity": 100.0,
+            "Uncertainty": 1.566,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Pu240",
+            "Chain": "Misc",
+            "Energy_lib": 104.234,
+            "Intensity": 15.9732,
+            "Uncertainty": 0.1342,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 14.44,
+            "Intensity": 33.069,
+            "Uncertainty": 3.3069,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 26.345,
+            "Intensity": 6.75,
+            "Uncertainty": 0.07,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 27.04,
+            "Intensity": 1.74,
+            "Uncertainty": 0.26,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Am241",
+            "Chain": "Misc",
+            "Energy_lib": 59.541,
+            "Intensity": 100.0,
+            "Uncertainty": 0.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cm244m",
+            "Chain": "Misc",
+            "Energy_lib": 42.965,
+            "Intensity": 9.6,
+            "Uncertainty": 2.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cm244m",
+            "Chain": "Misc",
+            "Energy_lib": 123.0,
+            "Intensity": 168.566,
+            "Uncertainty": 21.0279,
+            "Type": "X-ray"
+        },
+        {
+            "Isotope": "Cm244m",
+            "Chain": "Misc",
+            "Energy_lib": 205.575,
+            "Intensity": 35.0,
+            "Uncertainty": 8.0,
+            "Type": "Gamma"
+        },
+        {
+            "Isotope": "Cm244m",
+            "Chain": "Misc",
+            "Energy_lib": 538.402,
+            "Intensity": 66.0,
+            "Uncertainty": 19.0,
+            "Type": "Gamma"
+        }
+    ]
+}
