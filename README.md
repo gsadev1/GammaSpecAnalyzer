@@ -89,6 +89,14 @@ Full mathematical formulations, architecture notes, and worked field examples ar
 
 ---
 
+## Planned Development Activities
+
+- **Monte Carlo code emulator for the Linux release:** An additional emulator to integrate [**OpenMC**](https://docs.openmc.org/en/stable/) for future benchmarking and validation activities. The feature would enable the users to build a digital twin of a given experimental setup, e.g. Marinelli beakers, and to obtain custom geometric efficiency curves for improved activity calculations. 
+- **Improving the full-energy peak efficiency (FEPE):** The v1.0 activity calculation features a rudimentary two-stage FEPE correlation, using K-40 and a Marinelli geometry  a more appropriate correlation would be derived to replace the existing approach.
+- **Quality-of-life improvements in the UI:** More interactive features, e.g. calibration-curve preference presets will be implemented. At the moment the calibration relies on uniform weights regarding the channel-energy anchor pairs. The preference presets would deploy various weight schemes to favour low-, mid- and high-energy anchors should the user focus on one of these regions. Ultimately the user could also provide a custom ROI with a minimum and maximum energy value.
+
+---
+
 ## Radiological Safety
 
 Concerning field and laboratory utilization, **should the user encounter an unknown, unshielded, or unexpectedly strong radioactive source that may pose a health risk, the user must not handle, disturb, or attempt to transport the material. The person should immediately move to a safe distance from the source, minimize exposure time, keep others away from the area, and promptly inform the appropriate national radiation protection or nuclear regulatory authorities of the given country.** Considering the relationship between effective dose and stochastic health risks (such as cancer), the user is advised to refer to the technical documentation for further information.

@@ -85,16 +85,20 @@ def _install_databuf_patch():
                         if not ignore_errors:
                             raise e
                         break
-                elif eid == 0 and gid == 5:  # GRP_SheduleData
+                elif eid == 0 and gid == 5:  # Schedule
                     br.unpack('<IffHH')
                 elif eid == 0 and gid == 6:  # GRP_AccelData
                     br.unpack('<HHH')
                 elif eid == 0 and gid == 7:  # GRP_Event
                     event, event_param1, flags = br.unpack('<BBH')
+                    try:
+                        ev_id = db_mod.EventId(event)
+                    except ValueError:
+                        ev_id = event
                     ret.append(
                         db_mod.Event(
                             dt=dt,
-                            event=db_mod.EventId(event),
+                            event=ev_id,
                             event_param1=event_param1,
                             flags=flags,
                         )
@@ -130,9 +134,12 @@ def _install_databuf_patch():
                 rem_patched = len(raw)
 
             # Fallback for older firmware / models using 15-byte RealTimeData (<ffHHHB)
-            buf_orig = type(br)(raw)
-            res_orig = orig_decode(buf_orig, base_time, ignore_errors=ignore_errors)
-            return res_orig if buf_orig.size() < rem_patched else res_patched
+            try:
+                buf_orig = type(br)(raw)
+                res_orig = orig_decode(buf_orig, base_time, ignore_errors=ignore_errors)
+                return res_orig if buf_orig.size() < rem_patched else res_patched
+            except ValueError:
+                return res_patched
 
         _smart_decode._gammaspec_patched = True
         db_mod.decode_VS_DATA_BUF = _smart_decode
@@ -200,6 +207,7 @@ class DetectorBridge:
             if self._is_connected_device_zero():
                 self.disconnect()
                 return False, UNSUPPORTED_ZERO_MSG
+            self._prime_telemetry_cache()
             return True, "USB Connection Successful"
         except Exception as e:
             self.disconnect()
@@ -222,6 +230,7 @@ class DetectorBridge:
             if self._is_connected_device_zero():
                 self.disconnect()
                 return False, UNSUPPORTED_ZERO_MSG
+            self._prime_telemetry_cache()
             return True, "Bluetooth connection successful"
         except Exception as e:
             self.disconnect()
@@ -307,10 +316,26 @@ class DetectorBridge:
             return df, duration
         except Exception as e:
             print(f"Spectrum Fetch Error: {e}")
-            # If communication breakes down, auto-disconnect
+            # Breaks
             self.disconnect()
             return None, 0.0
         
+    def _prime_telemetry_cache(self):
+        """Drains initial DATA_BUF on connect so connect-time RareData is cached before wrap-around."""
+        if not self.is_connected or self.device is None:
+            return
+        try:
+            data = self.device.data_buf()
+            if data:
+                for item in data:
+                    if type(item).__name__ == 'RareData':
+                        self._telemetry_cache['battery'] = float(item.charge_level)
+                        self._telemetry_cache['temperature'] = float(item.temperature)
+                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0
+                        self._telemetry_cache['dose_duration'] = int(item.duration)
+        except Exception as e:
+            print(f"Initial Telemetry Prime Notice: {e}")    
+
     def read_temperature(self):
         """Reads the onboard AS6212-AWLT temperature sensor via VSFR.TEMP_degC."""
         if not self.is_connected or self.device is None or VSFR is None:
@@ -341,7 +366,7 @@ class DetectorBridge:
                     if type(item).__name__ == 'RareData':
                         self._telemetry_cache['battery'] = float(item.charge_level)
                         self._telemetry_cache['temperature'] = float(item.temperature)
-                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # rem -> uSv
+                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
                         self._telemetry_cache['dose_duration'] = int(item.duration)
 
             if self._last_temp_poll == 0.0 or (time.monotonic() - self._last_temp_poll) >= 10.0:

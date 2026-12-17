@@ -11,24 +11,38 @@ plt.rcParams['axes.titleweight'] = 'bold'
 plt.rcParams['axes.titlesize'] = 12
 
 chem_comp = [
-    r'$\mathrm{Ca[(UO_2)(PO_4)]_2\cdot 10H_2O}$',  
-    r'$\mathrm{Cu[(UO_2)(PO_4)]_2\cdot 8H_2O}$',   
-    r'$\mathrm{Cu[(UO_2)(HSiO_4)]_2\cdot 6H_2O}$',
-    r'$\mathrm{Ba(UO_2)_3(SeO_3)_2O_2\cdot 3H_2O}$',
-    r'$\mathrm{CaTh(PO_4)_2}$',
-    r'$\mathrm{UO_2}$',
-    r'$\mathrm{Ca_2(UO_2)(CO_3)_3\cdot 11H_2O}$'
+    r'$\mathrm{Ca[(UO_2)(PO_4)]_2\cdot 10H_2O}$',       # 0: autunite
+    r'$\mathrm{Ca(UO_2)_6 O_4(OH)_6\cdot 8H_2O}$',      # 1: becquerelite
+    r'$\mathrm{K_2[(UO_2)(VO_4)]_2\cdot 3H_2O}$',       # 2: carnotite
+    r'$\mathrm{CaTh(PO_4)_2}$',                         # 3: cheralite
+    r'$\mathrm{Cu[(UO_2)(HSiO_4)]_2\cdot 6H_2O}$',      # 4: cuprosklodowskite
+    r'$\mathrm{Ba(UO_2)_3(SeO_3)_2O_2\cdot 3H_2O}$',    # 5: guilleminite
+    r'$\mathrm{Ca_2(UO_2)(CO_3)_3\cdot 11H_2O}$',       # 6: liebigite
+    r'$\mathrm{Mg[(UO_2)(HSiO_4)]_2\cdot 5H_2O}$',      # 7: sklodowskite
+    r'$\mathrm{ThO_2}$',                                # 8: thorianite
+    r'$\mathrm{Cu[(UO_2)(PO_4)]_2\cdot 8H_2O}$',        # 9: torbernite
+    r'$\mathrm{UO_2}$',                                 # 10: uraninite
+    r'$\mathrm{Ca[(UO_2)(SiO_3OH)]_2\cdot 5H_2O}$',     # 11: uranophane
+    r'$\mathrm{(Th,U)SiO_4}$',                          # 12: thorite
+    r'$\mathrm{Cu[(UO_2)(AsO_4)]_2\cdot 10H_2O}$'       # 13: zeunerite
 ]
 
 def get_chem_suffix(filename):
     fn_lower = filename.lower()
     if "autunite" in fn_lower: return f" ({chem_comp[0]})"
-    elif "torbernite" in fn_lower: return f" ({chem_comp[1]})"
-    elif "cuprosklodowskite" in fn_lower: return f" ({chem_comp[2]})"
-    elif "guilleminite" in fn_lower: return f" ({chem_comp[3]})"
-    elif "cheralite" in fn_lower: return f" ({chem_comp[4]})"
-    elif "uraninite" in fn_lower: return f" ({chem_comp[5]})" 
+    elif "becquerelite" in fn_lower: return f" ({chem_comp[1]})"
+    elif "carnotite" in fn_lower: return f" ({chem_comp[2]})"
+    elif "cheralite" in fn_lower: return f" ({chem_comp[3]})"
+    elif "cuprosklodowskite" in fn_lower: return f" ({chem_comp[4]})"
+    elif "guilleminite" in fn_lower: return f" ({chem_comp[5]})"
     elif "liebigite" in fn_lower: return f" ({chem_comp[6]})"
+    elif "sklodowskite" in fn_lower: return f" ({chem_comp[7]})"
+    elif "thorianite" in fn_lower: return f" ({chem_comp[8]})"
+    elif "torbernite" in fn_lower: return f" ({chem_comp[9]})"
+    elif "uraninite" in fn_lower: return f" ({chem_comp[10]})"
+    elif "uranophane" in fn_lower: return f" ({chem_comp[11]})"
+    elif "thorite" in fn_lower: return f" ({chem_comp[12]})"
+    elif "zeunerite" in fn_lower: return f" ({chem_comp[13]})"
     return ""
 
 class SpectrumTab(ttk.Frame):
