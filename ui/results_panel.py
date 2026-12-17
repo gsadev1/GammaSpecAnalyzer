@@ -545,7 +545,7 @@ class ResultsPanel(ttk.LabelFrame):
         time_parts.append(f"{secs}s")
         readable_time = " ".join(time_parts) if time_parts else "0s"
 
-        # Calibration Constants E(x) = c + bx + ax^2 ---
+        # Calibration Constants E(x) = c + bx + ax^2
         try:
             a = float(self.controller.cal_tab.cal_a_var.get())
             b = float(self.controller.cal_tab.cal_b_var.get())

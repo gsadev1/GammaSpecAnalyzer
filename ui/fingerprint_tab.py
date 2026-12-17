@@ -280,7 +280,7 @@ class FingerprintTab(ttk.Frame):
                 else:
                     match_label = f"Match {i+1}: {name}"
                 
-                # PRE-CLIP ZERO VALUES TO 1e-4
+                # Clip zero values to 1e-4
                 safe_match = np.maximum(match['array'], 1e-4)
                 
                 is_visible = name not in self.hidden_matches
@@ -304,18 +304,14 @@ class FingerprintTab(ttk.Frame):
         
         self.draw_peak_annotations(expand_y=True)
         
-        # INSTANT THEME APPLICATION: Re-stamp colors over the cleared axes before the frame renders
+        # Theme application: Re-stamp colors over the cleared axes before the frame renders
         self._apply_current_theme_colors()
-
         # Enforce static tight layout before reconnecting the callback
         self.fig.tight_layout()
-        
         # Re-sync the Navigation Toolbar so "Home" locks onto this default view
         self.toolbar.update()
-        
         # Reconnect the callback after all plotting is finished
         self.zoom_cb_id = self.ax.callbacks.connect('xlim_changed', self.on_zoom_pan)
-
         # Update canvas
         self.canvas.draw()
 
@@ -366,10 +362,10 @@ class FingerprintTab(ttk.Frame):
         xmin, xmax = self.ax.get_xlim()
         ymin, ymax = self.ax.get_ylim()
 
-        # Filter strictly to visible peaks to save compute cycles during zoom
+        # Filter to visible peaks
         visible_peaks = df_res[(df_res['Measured_E'] >= xmin) & (df_res['Measured_E'] <= xmax)]
 
-        # --- 2. Lib_E Toggle (Gray Dashed Lines & Uncertainty Span) ---
+        # 2. Lib_E Toggle (Gray Dashed Lines & Uncertainty Span)
         if self.show_lib_e_var.get():
             for _, row in visible_peaks.iterrows():
                 if 'Lib_E' in row and not pd.isna(row['Lib_E']):
@@ -384,7 +380,7 @@ class FingerprintTab(ttk.Frame):
                         span = self.ax.axvspan(lib_e - unc_kev, lib_e + unc_kev, color='gray', alpha=0.3, lw=0, zorder=0.5)
                         self.peak_artists.append(span)
 
-        # --- 3. Meas_E Toggle (Red Dotted Lines & Scaling Text Bubbles) ---
+        # 3. Meas_E Toggle (Red Dotted Lines & Scaling Text Bubbles)
         if self.show_meas_e_var.get():
             x_buffer = (xmax - xmin) * 0.04
             y_step_factor = 1.8 if self.log_scale_var.get() else 1.0

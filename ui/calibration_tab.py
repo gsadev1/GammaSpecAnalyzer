@@ -210,7 +210,7 @@ class CalibrationTab(ttk.Frame):
         ch_est = self._invert_curve_for_energy(E_true, curve_name, a, b, c, max_ch)
         idx_approx = int(np.argmin(np.abs(channels_arr - ch_est)))
 
-        # Scale search half-window to ~0.8 * expected FWHM in channels (clamped to [4, 10] ch)
+        # Scale search half-window
         gain = abs(b + 2.0 * a * ch_est)
         gain = gain if gain > 0.1 else 2.5
         fwhm_pct = 8.4
@@ -248,7 +248,7 @@ class CalibrationTab(ttk.Frame):
             if getattr(self.controller, 'continuum', None) is None and len(win_counts) >= 3:
                 win_counts = win_counts - np.linspace(win_counts[0], win_counts[-1], len(win_counts))
 
-            # Exclude window edge bins (k=0 and k=len-1) so rising flanks cannot hijack the peak
+            # Exclude window edge bins (k=0 and k=len-1) so rising tails cannot hijack the peak
             local_maxima = [
                 k for k in range(1, len(win_counts) - 1)
                 if win_counts[k] > 0

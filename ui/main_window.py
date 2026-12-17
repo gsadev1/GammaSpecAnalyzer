@@ -57,7 +57,7 @@ class GammaSpecApp(tk.Tk):
         self.device_info_str = ""
         self.title("Gamma Spectroscopy Analyzer - v1.0")
         self.geometry("1400x850")
-        try: # for Linux
+        try:
             self.state('zoomed')
         except tk.TclError:
             self.attributes('-zoomed', True)
@@ -66,11 +66,11 @@ class GammaSpecApp(tk.Tk):
             myappid = 'radiacode.gammaspecanalyzer.gui.1.0'
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
         except Exception:
-            pass # Fails gracefully if not on Windows, Linux version is coming
+            pass
 
         try:
             icon_path = resource_path("logo.ico")  # Point to the .ico file
-            self.iconbitmap(icon_path)             # Use iconbitmap instead of iconphoto!
+            self.iconbitmap(icon_path)             # Use iconbitmap instead of iconphoto
         except Exception as e:
             print(f"Warning: Could not load logo.ico. {e}")
 
@@ -655,7 +655,7 @@ class GammaSpecApp(tk.Tk):
 
                     line_lower = line.lower()
 
-                    # 1. Extract Detector Model -> Update hardware preset in main window
+                    # 1. Extract detector model -> Update hardware preset in main window
                     if "detector model" in line_lower:
                         parts = line.split(":", 1)
                         if len(parts) > 1:
@@ -664,7 +664,7 @@ class GammaSpecApp(tk.Tk):
                                 self.detector_model = model_val
                                 self.apply_model_fwhm_preset(model_val, is_offline_manual=True)
 
-                    # 2. Extract Accumulation Time -> Update Measurement Time in main window
+                    # 2. Extract accumulation time -> update measurement time in main window
                     elif "accumulation time" in line_lower:
                         parts = line.split(":", 1)
                         if len(parts) > 1:
@@ -741,14 +741,14 @@ class GammaSpecApp(tk.Tk):
         if not self._hw_meta_fetched and self.bridge.is_connected and getattr(self.bridge, 'device', None) is not None:
             dev = self.bridge.device
             try:
-                # 1. Extract raw Serial Number
+                # 1. Extract serial number
                 if hasattr(dev, 'hw_serial_number'):
                     hw = dev.hw_serial_number()
                     sn_str = str(hw[0] if isinstance(hw, (list, tuple)) else hw)
                     if sn_str and "object at" not in sn_str:
                         self.serial_number = sn_str
 
-                # 2. Extract Firmware Version
+                # 2. Extract firmware version
                 if hasattr(dev, 'fw_version'):
                     fw = dev.fw_version()
                     app_fw = fw[-1] if isinstance(fw, tuple) and isinstance(fw[0], tuple) else fw
@@ -757,7 +757,7 @@ class GammaSpecApp(tk.Tk):
                     else:
                         self.firmware_version = str(app_fw)
 
-                # 3. Derive exact hardware model from product serial (e.g. RC-103G-..., RC-110-...)
+                # 3. Derive exact hardware model from product serial
                     model_str = ""
                     if hasattr(dev, 'serial_number'):
                         try:
@@ -969,14 +969,11 @@ class GammaSpecApp(tk.Tk):
                 with open(self.config_file, 'r') as f:
                     d = json.load(f)
                     if 'current_theme' in d: self._set_theme(d['current_theme'])
-                    
                     if 'path_sample' in d: self.path_sample.set(d['path_sample'])
                     if 'path_bg' in d: self.path_bg.set(d['path_bg'])
                     if 'path_track' in d: self.path_track.set(d['path_track'])
-                    
                     if 'lib_name' in d and d['lib_name'] in self.libraries:
-                        self.lib_var.set(d['lib_name'])
-                        
+                        self.lib_var.set(d['lib_name']) 
                     if 'cal_a' in d: self.cal_tab.cal_a_var.set(d['cal_a'])
                     if 'cal_b' in d: self.cal_tab.cal_b_var.set(d['cal_b'])
                     if 'cal_c' in d: self.cal_tab.cal_c_var.set(d['cal_c'])
@@ -986,17 +983,13 @@ class GammaSpecApp(tk.Tk):
                     if 'smooth_val' in d: 
                         self.spectrum_tab.smooth_var.set(d['smooth_val'])
                         self.spectrum_tab.smooth_val_label.config(text=str(int(d['smooth_val'])))
-                        
                     if 'xscale_var' in d: self.spectrum_tab.xscale_var.set(d['xscale_var'])
                     if 'physics_model' in d: self.model_var.set(d['physics_model'])
                     if 'include_xrays' in d: self.include_xrays_var.set(d['include_xrays'])
-                        
                     ov_grp = d.get('overlay_group', "None")
                     if ov_grp == "Misc.": ov_grp = "None"
                     self.spectrum_tab.overlay_group_var.set(ov_grp)
-                    
                     if 'map_size' in d: self.map_tab.map_size_var.set(d['map_size'])
-                    
                     if 'last_ble_mac' in d and d['last_ble_mac']:
                         self.last_ble_mac = d['last_ble_mac']
                         
@@ -1215,6 +1208,7 @@ class GammaSpecApp(tk.Tk):
                 self.spectrum_tab.overlay_group_var.set("None")
 
             df_s_aligned = self.df_sample.copy()
+            
             # --- FINGERPRINT DATA BUFFER ---
             self.current_energies = df_s_aligned['energy'].values
             self.current_counts = df_s_aligned['count'].values
@@ -1386,13 +1380,13 @@ class GammaSpecApp(tk.Tk):
 
         target_key = None
 
-        # 1. TIER ONE: Exact 1:1 dictionary key match (Catches UI Combobox selections)
+        # 1. TIER ONE: 1:1 dictionary key match (catches UI Combobox selections)
         for k in RADIACODE_FWHM_SPECS.keys():
             if k.lower() == clean_str:
                 target_key = k
                 break
 
-        # 2. TIER TWO: Discrete token match (Catches raw USB serial telemetry like 'RC-103-0042')
+        # 2. TIER TWO: Discrete token match (catches USB serial telemetry)
         if not target_key:
             for k in RADIACODE_FWHM_SPECS.keys():
                 short_tag = k.lower().replace('radiacode', '').replace('-', ' ').strip()
@@ -1405,18 +1399,18 @@ class GammaSpecApp(tk.Tk):
 
         spec_fwhm = RADIACODE_FWHM_SPECS[target_key]
 
-        # Update FWHM float variable (Configuration numerical entry)
+        # Update FWHM float variable (user input)
         try:
             self.fwhm_var.set(spec_fwhm)
         except AttributeError: pass
 
-        # Keep UI Combobox label visually snapped
+        # Keep UI combobox label visually snapped
         if hasattr(self, 'model_combo_var'):
             self.model_combo_var.set(target_key)
         elif hasattr(self, 'model_preset_combo'):
             self.model_preset_combo.set(target_key)
 
-        # Store Master model state
+        # Store master model state
         self.detector_model = target_key
 
         # 4. INSTANT CANVAS REPAINT
@@ -1444,7 +1438,7 @@ class GammaSpecApp(tk.Tk):
         Grabs the currently loaded spectrum, generates a fingerprint vector,
         finds matches in the library, and pushes the results to the tab.
         """
-        # Ensure we have data loaded (using the buffers we just secured)
+        # Ensure we have data loaded (using the secured buffers)
         if not hasattr(self, 'current_energies') or getattr(self, 'current_counts', None) is None:
             messagebox.showwarning("No Data", "Please load or stream a spectrum first.")
             return
@@ -1456,7 +1450,7 @@ class GammaSpecApp(tk.Tk):
             p_s = self.path_sample.get() if hasattr(self, 'path_sample') else ""
             source_name = os.path.basename(p_s) if p_s and "Not Selected" not in p_s else "Unknown File"
 
-        # 1. Generate the standardized live fingerprint (Pass the RAW counts!)
+        # 1. Generate the standardized live fingerprint (pass the raw counts)
         live_fingerprint = generate_fingerprint(
             self.current_energies, 
             self.current_counts, 

@@ -10,7 +10,6 @@ UNSUPPORTED_ZERO_MSG = (
     "rather than gamma spectroscopy. ^_^)/"
 )
 
-
 def is_radiacode_zero(text: str) -> bool:
     """Matches Radiacode Zero names/serials ('Zero' or internal model prefix 'RC-410')."""
     if not text:

@@ -3,8 +3,8 @@ import numpy as np
 from scipy.stats import pearsonr
 from core.peak_analyzer import snip_bg
 
-# The universal grid: 0 keV to 2999 keV in exactly 1 keV increments.
-# All fingerprints in the JSON library will be strictly 3000-element arrays.
+# The universal grid: 0 keV to 2999 keV in 1 keV steps.
+# All fingerprints in the JSON library will be precisely 3000-element arrays.
 STANDARD_GRID = np.arange(0, 3000, 1.0)
 
 def generate_fingerprint(energies, counts, apply_snip=True):
@@ -38,7 +38,7 @@ def calculate_match_metrics(test_fingerprint, library_fingerprint):
     Returns the three statistical fit metrics.
     """
     # 1. Cosine similarity (Since both are L2 normalized, this is just the dot product)
-    # Range: 0.0 (No overlap) to 1.0 (Perfect match)
+    # Range: 0.0 (no overlap) to 1.0 (perfect match)
     cosine_sim = np.dot(test_fingerprint, library_fingerprint)
 
     # 2. Pearson Correlation Coefficient (r)

@@ -45,7 +45,6 @@ def parse_track_file(filepath):
         raise ValueError("No valid GPS coordinates found in file.")
     return df_track
 
-
 def compute_track_stats(df_track):
     """Computes Haversine distance, multi-day active duration, and summary telemetry metrics."""
     if df_track is None or df_track.empty:

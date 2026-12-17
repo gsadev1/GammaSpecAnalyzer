@@ -8,7 +8,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolb
 from scipy.signal import savgol_filter
 
 plt.rcParams['axes.titleweight'] = 'bold'
-plt.rcParams['axes.titlesize'] = 12  # Preferred size
+plt.rcParams['axes.titlesize'] = 12
 
 chem_comp = [
     r'$\mathrm{Ca[(UO_2)(PO_4)]_2\cdot 10H_2O}$',  

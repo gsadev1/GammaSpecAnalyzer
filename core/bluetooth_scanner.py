@@ -1,7 +1,6 @@
 import asyncio
 from bleak import BleakScanner
 
-
 async def _discover_async(timeout: float = 5.0, radiacode_only: bool = True):
     devices = await BleakScanner.discover(timeout=timeout)
     results = []
@@ -11,7 +10,6 @@ async def _discover_async(timeout: float = 5.0, radiacode_only: bool = True):
             continue
         results.append((name or "Unknown BLE Device", d.address))
     return results
-
 
 def scan_radiacode_devices(timeout: float = 5.0, radiacode_only: bool = True):
     """Scans for nearby BLE devices and returns a list of (name, mac_address) tuples."""

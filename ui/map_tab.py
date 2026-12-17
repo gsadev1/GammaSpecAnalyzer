@@ -97,7 +97,7 @@ class MapTab(ttk.Frame):
             if hasattr(self, 'osm_credit'):
                 self.osm_credit.place_forget()
         elif "Topo" in choice:
-            # OpenTopoMap (Elevation contours and terrain relief)
+            # OpenTopoMap (elevation contours and terrain relief)
             self.map_widget.set_tile_server(
                 "https://c.tile.opentopomap.org/{z}/{x}/{y}.png",
                 max_zoom=17

@@ -6,7 +6,6 @@ from scipy.optimize import curve_fit
 
 CS137_REF_ENERGY_KEV = 661.7
 
-
 def load_spectrum_file(filepath):
     """Parses a single spectrum CSV/TXT file and normalizes column names and dtypes."""
     df = pd.read_csv(filepath, sep=None, engine='python', comment='#')
@@ -40,12 +39,10 @@ def parse_spectra_files(p_s, p_b):
     """Parses sample and background spectra, reliably resolving header variations."""
     return load_spectrum_file(p_s), load_spectrum_file(p_b)
 
-
 def get_resolution_constant(fwhm_662_pct=8.4):
     """Returns k [keV^0.5] where FWHM(E) = k * sqrt(E), calibrated to 661.7 keV."""
     fwhm_pct = float(fwhm_662_pct) if fwhm_662_pct and fwhm_662_pct > 0 else 8.4
     return (fwhm_pct / 100.0) * np.sqrt(CS137_REF_ENERGY_KEV)
-
 
 def calculate_efficiency(energies, detector_model="Radiacode 110"):
     """Computes full-energy peak efficiency epsilon(E) for the active Radiacode crystal."""
@@ -59,7 +56,6 @@ def calculate_efficiency(energies, detector_model="Radiacode 110"):
 
     e_arr = np.maximum(np.asarray(energies, dtype=float), 1.0)
     return np.where(e_arr <= 60.0, 1.0, (60.0 / e_arr) ** exp)
-
 
 def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
     """Calculates and updates the 'Activity' [Bq] column in-place on results_df."""
@@ -76,11 +72,9 @@ def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
     results_df['Activity'] = area / (t * epsilon * (intensity / 100.0))
     return results_df
 
-
 def gaussian(x, a, mu, sigma):
     """Gaussian curve equation for peak area fitting."""
     return a * np.exp(-((x - mu) ** 2) / (2 * sigma ** 2))
-
 
 def snip_bg(y, energies, fwhm_662_pct=8.4):
     """Energy-Dependent Log-Linear SNIP algorithm with Two-Pass Dynamic Smoothing."""
@@ -108,7 +102,7 @@ def snip_bg(y, energies, fwhm_662_pct=8.4):
     v = np.log(y_smooth + 1)
     n = len(v)
 
-    # Robust 10th-percentile edge padding to prevent artificial edge drops
+    # 10th-percentile edge padding to prevent artificial edge drops
     def get_edge_pad(v_arr, is_left=True):
         chunk = v_arr[:200] if is_left else v_arr[-300:]
         valid = chunk[chunk > 0.05]
@@ -138,7 +132,6 @@ def snip_bg(y, energies, fwhm_662_pct=8.4):
 
     v_final = v_pad[pad_len:pad_len + n]
     return np.exp(v_final) - 1
-
 
 def compute_peaks(df_sample, df_iso, allowed_chains, tolerance_base, model="Complex (Multi-peak)", fwhm_662_pct=8.4):
     """Calculates peak finding, dynamic SNIP stripping, and tightly bounded Gaussian area."""
@@ -340,13 +333,11 @@ def compute_peaks(df_sample, df_iso, allowed_chains, tolerance_base, model="Comp
     )
     return results_df, continuum
 
-
-
 U_KEY_MARKERS = (351.9, 609.3, 1120.3, 1764.5, 2204.2)
 TH_KEY_MARKERS = (583.2, 911.2, 969.0, 2614.5)
 
 def _score_chain_peaks(df, other_energies, key_markers):
-    """Computes a physics-weighted evidence score for every matched peak in a chain."""
+    """Computes a weighted evidence score for every matched peak in a chain."""
     if df is None or df.empty:
         return 0.0, pd.Series(dtype=float)
 

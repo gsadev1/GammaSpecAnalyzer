@@ -7,7 +7,6 @@ import numpy as np
 import pandas as pd
 from datetime import datetime
 
-
 class TelemetryTab(ttk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent, padding=5)
