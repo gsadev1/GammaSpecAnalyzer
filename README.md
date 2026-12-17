@@ -85,13 +85,13 @@ To rebuild custom extracts with different energy, resolution, or intensity thres
 
 ## Documentation
 
-Full mathematical formulations, architecture notes, and worked field examples are provided in the technical specification: [**`Documentation/Documentation_v1.pdf`**](Documentation/Documentation_v1.pdf).
+Full mathematical formulations, architecture notes, and worked field examples are provided in the technical documentation: [**`Documentation/Documentation_v1.pdf`**](Documentation/Documentation_v1.pdf).
 
 ---
 
 ## Radiological Safety
 
-If you encounter an unknown, unshielded, or unexpectedly strong radioactive source that may pose a health risk, **do not handle, disturb, or transport the material**. Move to a safe distance immediately, minimize exposure time, keep others away from the area, and notify your national radiation protection or nuclear regulatory authority.
+Concerning field and laboratory utilization, **should the user encounter an unknown, unshielded, or unexpectedly strong radioactive source that may pose a health risk, the user must not handle, disturb, or attempt to transport the material. The person should immediately move to a safe distance from the source, minimize exposure time, keep others away from the area, and promptly inform the appropriate national radiation protection or nuclear regulatory authorities of the given country.** Considering the relationship between effective dose and stochastic health risks (such as cancer), the user is advised to refer to the technical documentation for further information.
 
 ---
 
@@ -100,3 +100,9 @@ If you encounter an unknown, unshielded, or unexpectedly strong radioactive sour
 - **Source Code:** Distributed under the [**MIT License**](LICENSE).
 - **Technical Specification (`Documentation/Documentation_v1.pdf`):** Licensed under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/). If you build upon or publish results obtained with GammaSpecAnalyzer, please credit and reference this repository.
 - **Disclaimer:** Radiacode&reg; is a registered trademark of RadiaCode Ltd. (Limassol, Cyprus). GammaSpecAnalyzer is an independent project with no affiliation with, endorsement by, or support from RadiaCode Ltd. The software is provided "as is", without warranty of any kind, and is not certified for regulatory compliance or radiation-safety decision-making.
+
+---
+
+## AI Utilization
+
+Google Gemini was used in some aspects of the back end of the application, e.g. USB and Bluetooth porting, function pruning, debugging as well as for the schematic figures of the technical documentation.
