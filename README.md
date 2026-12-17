@@ -8,13 +8,6 @@
   <strong>Modular Python desktop suite for real-time and offline gamma spectroscopy, live dosimetry telemetry, energy calibration, spectrum fingerprinting, and geospatial survey mapping with Radiacode&reg; detectors.</strong>
 </p>
 
-<p align="center">
-  <img src="[https://img.shields.io/badge/Python-3.9%2B-blue](https://img.shields.io/badge/Python-3.9%2B-blue)" alt="Python 3.9+">
-  <img src="[https://img.shields.io/badge/Code%20License-MIT-green](https://img.shields.io/badge/Code%20License-MIT-green)" alt="Code License: MIT">
-  <img src="[https://img.shields.io/badge/Docs%20License-CC%20BY%204.0-lightgrey](https://img.shields.io/badge/Docs%20License-CC%20BY%204.0-lightgrey)" alt="Docs License: CC BY 4.0">
-  <img src="[https://img.shields.io/badge/Hardware-Radiacode%20102%20%7C%20103%20%7C%20103G%20%7C%20110-orange](https://img.shields.io/badge/Hardware-Radiacode%20102%20%7C%20103%20%7C%20103G%20%7C%20110-orange)" alt="Radiacode Detectors">
-</p>
-
 ---
 
 ## Features
