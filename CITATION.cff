@@ -1,83 +1,17 @@
-cff-version
-:
-1.2.0
-
-Copy path
-message
-:
-If you use GammaSpecAnalyzer in your work, please cite this repository.
-
-Copy path
-title
-:
-GammaSpecAnalyzer
-
-Copy path
-version
-:
-1.0.0
-
-Copy path
-date-released
-:
-2026-12-16
-
-Copy path
-
-authors
-:
-
-Copy path
-
-0
-:
-
-Copy path
-name
-:
-gsadev1
-
-Copy path
-email
-:
-gsadeveloper@proton.me
-
-Copy path
-repository-code
-:
-https://github.com/gsadev1/GammaSpecAnalyzer
-
-Copy path
-license
-:
-MIT
-
-Copy path
-
-keywords
-:
-
-Copy path
-0
-:
-gamma spectroscopy
-
-Copy path
-1
-:
-radiacode
-
-Copy path
-2
-:
-nuclear physics
-
-Copy path
-3
-:
-dosimetry
-
-Copy path
-4
-:
-python
+cff-version: 1.2.0
+type: software
+message: "If you use GammaSpecAnalyzer in your work, please cite this repository."
+title: "GammaSpecAnalyzer"
+version: "1.0.0"
+date-released: "2026-12-16"
+authors:
+  - name: "gsadev1"
+    email: "gsadeveloper@proton.me"
+repository-code: "https://github.com/gsadev1/GammaSpecAnalyzer"
+license: MIT
+keywords:
+  - gamma spectroscopy
+  - radiacode
+  - nuclear physics
+  - dosimetry
+  - python
