@@ -1,0 +1,1506 @@
+# ui/main_window.py
+import os
+import re
+import sys
+import json
+import ctypes
+import threading
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+import pandas as pd
+from PIL import Image, ImageTk
+
+from core.peak_analyzer import (
+    load_spectrum_file,
+    compute_peaks,
+    snip_bg,
+    apply_activity,
+    classify_decay_chains,
+)
+from core.geo_mapper import parse_track_file, compute_track_stats
+from core.device_interface import DetectorBridge, is_radiacode_zero, UNSUPPORTED_ZERO_MSG
+from core.bluetooth_scanner import scan_radiacode_devices
+from core.fingerprint import generate_fingerprint, match_against_library
+
+from ui.spectrum_tab import SpectrumTab
+from ui.telemetry_tab import TelemetryTab
+from ui.calibration_tab import CalibrationTab
+from ui.map_tab import MapTab
+from ui.library_editor import LibraryEditorDialog
+from ui.results_panel import ResultsPanel
+from ui.fingerprint_tab import FingerprintTab
+from ui.fingerprint_editor import FingerprintEditorDialog
+
+RADIACODE_FWHM_SPECS = {
+    "Radiacode 103G": 7.4,  # Keep 103G at top so longer string is evaluated first
+    "Radiacode 103": 8.4,
+    "Radiacode 102": 9.4,
+    "Radiacode 110": 8.4,
+    "Radiacode-103G": 7.4,
+    "Radiacode-103": 8.4,
+    "Radiacode-102": 9.4,
+    "Radiacode-110": 8.4,
+}
+
+def resource_path(relative_path):
+    """ Get the absolute path to a resource, works for dev and for PyInstaller """
+    try:
+        base_path = sys._MEIPASS
+    except AttributeError:
+        base_path = os.path.abspath(".")
+
+    return os.path.join(base_path, relative_path)
+
+class GammaSpecApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.device_info_str = ""
+        self.title("Gamma Spectroscopy Analyzer - v1.0")
+        self.geometry("1400x850")
+        try:
+            self.state('zoomed')
+        except tk.TclError:
+            self.attributes('-zoomed', True)
+        
+        try:
+            myappid = 'radiacode.gammaspecanalyzer.gui.1.0'
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+        except Exception:
+            pass
+
+        try:
+            icon_path = resource_path("logo.ico")  # Point to the .ico file
+            self.iconbitmap(icon_path)             # Use iconbitmap instead of iconphoto
+        except Exception as e:
+            print(f"Warning: Could not load logo.ico. {e}")
+
+        self.protocol("WM_DELETE_WINDOW", self.on_closing)
+
+        self.df_sample, self.df_bg, self.df_iso = None, None, None
+        self.results_df, self.continuum, self.current_track_df = None, None, None
+        self.is_live_data_active = False 
+        self.live_duration = 0.0
+        
+        self.current_peak_report = "Select an analysis or plot a track to generate report."
+        self.current_track_report = "Select an analysis or plot a track to generate report."
+        
+        self.current_theme = "bright"
+        self.is_dark_theme = False
+        self.theme_colors = {"bg": "#f7fafc", "fg": "#2d3748", "card": "#ffffff", "accent": "#2b6cb0", "plot_bg": "#ffffff"}
+        
+        self.config_file = "gammaspec_settings.json"
+        
+        self.fingerprint_library = {}
+        self.fingerprint_file = os.path.join("data", "fingerprints.json")
+        self._load_fingerprint_library()
+        
+        self.bridge = DetectorBridge()
+        self.is_live_polling = False
+        self.live_update_job = None
+        self.last_ble_mac = ""
+        self._is_connecting = False
+        self._hw_meta_fetched = False
+        self._last_parsed_sample_path = None
+        
+        self._load_nuclear_libraries()
+        self._set_app_icon()
+        self._setup_styles()
+        self._setup_menubar()
+        self._create_layout()
+        self._load_settings()
+
+    def _set_app_icon(self):
+        png_path = resource_path("logo.png")
+        if os.path.exists(png_path):
+            try:
+                img = Image.open(png_path).convert("RGBA")
+                self.icon_photo = ImageTk.PhotoImage(img)
+                self.iconphoto(True, self.icon_photo)
+            except Exception: 
+                pass
+
+    def _setup_styles(self):
+        self.style = ttk.Style()
+        self.style.theme_use('clam')
+        self.style.configure('.', font=('Segoe UI', 10))
+        self.style.configure('Header.TLabel', font=('Segoe UI', 12, 'bold'), foreground='#1a365d')
+        self.style.configure('Accent.TButton', font=('Segoe UI', 10, 'bold'), foreground='white', background='#2b6cb0')
+        self.style.map('Accent.TButton', background=[('active', '#2c5282')])
+
+    def _setup_menubar(self):
+        menubar = tk.Menu(self)
+        
+        lib_menu = tk.Menu(menubar, tearoff=0)
+        lib_menu.add_command(label="Manage libraries...", command=self._open_library_editor)
+        menubar.add_cascade(label="Nuclear data", menu=lib_menu)
+        
+        self.fingerprint_menu = tk.Menu(menubar, tearoff=0)
+        self.fingerprint_menu.add_command(label="Manage Library", command=self._open_fingerprint_manager)
+        menubar.add_cascade(label="Fingerprints", menu=self.fingerprint_menu)
+
+        opts = tk.Menu(menubar, tearoff=0)
+        opts.add_command(label="Bright Theme", command=lambda: self._set_theme("bright"))
+        opts.add_command(label="Dark Theme", command=lambda: self._set_theme("dark"))
+        opts.add_command(label="Ocean Theme", command=lambda: self._set_theme("ocean"))
+        opts.add_command(label="Midnight Theme", command=lambda: self._set_theme("midnight"))
+        opts.add_command(label="Forest Theme", command=lambda: self._set_theme("forest"))
+        menubar.add_cascade(label="Themes", menu=opts)
+        
+        self.config(menu=menubar)
+
+    def _load_nuclear_libraries(self):
+        self.lib_file = "nuclear_libraries.json"
+        self.libraries = {}
+        if os.path.exists(self.lib_file):
+            try:
+                with open(self.lib_file, 'r') as f:
+                    self.libraries = json.load(f)
+            except Exception: pass
+            
+        if not self.libraries:
+            legacy_path = "Inventory/master_inv.csv"
+            if os.path.exists(legacy_path):
+                try:
+                    sep = ';' if ';' in open(legacy_path, 'r', encoding='utf-8').read() else ','
+                    df = pd.read_csv(legacy_path, sep=sep)
+                    df.columns = df.columns.str.strip()
+                    
+                    rename_map = {
+                        'Nuclide': 'Isotope', 'Category': 'Chain', 
+                        'Intensity_percent': 'Intensity', 'Energy_keV': 'Energy_lib',
+                        'Uncertainty_percent': 'Uncertainty', 'Unc': 'Uncertainty'
+                    }
+                    df = df.rename(columns=rename_map)
+                    
+                    if 'Uncertainty' not in df.columns: df['Uncertainty'] = 0.0
+                    if 'Type' not in df.columns: df['Type'] = 'gamma'
+                    
+                    df['Intensity'] = pd.to_numeric(df['Intensity'], errors='coerce')
+                    df['Energy_lib'] = pd.to_numeric(df['Energy_lib'], errors='coerce')
+                    df['Uncertainty'] = pd.to_numeric(df['Uncertainty'], errors='coerce').fillna(0.0)
+                    df = df.dropna(subset=['Isotope', 'Energy_lib'])
+                    
+                    self.libraries["JEFF-3.3"] = df.to_dict('records')
+                    self._save_libraries_file()
+                except Exception: pass
+                
+        if not self.libraries:
+            self.libraries["Empty Default"] = []
+            
+    def _save_libraries_file(self):
+        try:
+            with open(self.lib_file, "w") as f:
+                json.dump(self.libraries, f, indent=4)
+        except Exception as e:
+            print(f"Failed saving library: {e}")
+
+    def update_library_dropdown(self):
+        keys = list(self.libraries.keys())
+        self.lib_cb.config(values=keys)
+        if self.lib_var.get() not in keys:
+            self.lib_var.set(keys[0] if keys else "")
+
+    def _open_library_editor(self):
+        LibraryEditorDialog(self, self)
+        
+    def _get_current_library_name(self):
+        """Universally resolves the active nuclear library name without returning 'UNKNOWN'."""
+        for var_name in ['library_var', 'lib_var', 'selected_lib_var']:
+            var_obj = getattr(self, var_name, None)
+            if var_obj is not None and hasattr(var_obj, 'get'):
+                val = var_obj.get().strip()
+                if val and val != "UNKNOWN":
+                    return val
+
+        for attr_name in ['active_library', 'current_library', 'selected_library']:
+            val = getattr(self, attr_name, None)
+            if isinstance(val, str) and val.strip() and val.strip() != "UNKNOWN":
+                return val.strip()
+
+        return "JEFF-3.3"
+    
+    def _load_fingerprint_library(self):
+        """Loads the saved fingerprints from disk."""
+        os.makedirs(os.path.dirname(self.fingerprint_file), exist_ok=True)
+        if os.path.exists(self.fingerprint_file):
+            try:
+                with open(self.fingerprint_file, 'r') as f:
+                    self.fingerprint_library = json.load(f)
+            except Exception as e:
+                print(f"Error loading fingerprint library: {e}")
+                self.fingerprint_library = {}
+    
+    def _generate_master_plot_title(self):
+        model_attr = getattr(self, 'detector_model', "Radiacode 110")
+        current_model = model_attr.get() if hasattr(model_attr, 'get') else str(model_attr)
+        lib_name = self._get_current_library_name()
+        fwhm_val = self.fwhm_var.get()
+        return f"Gamma spectroscopy with {current_model} | Lib: {lib_name} | FWHM: {fwhm_val} %"
+
+    def _create_layout(self):
+        main_paned = ttk.PanedWindow(self, orient=tk.HORIZONTAL)
+        main_paned.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+
+        left_frame = ttk.Frame(main_paned, width=450, padding=10)
+        main_paned.add(left_frame, weight=1)
+
+        file_box = ttk.LabelFrame(left_frame, text=" Input files ", padding=10)
+        file_box.pack(fill=tk.X, pady=5)
+
+        self.path_sample = self._create_file_row(file_box, "Sample spectrum:", self._browse_sample)
+        self.path_bg = self._create_file_row(file_box, "Background spectrum:", self._browse_bg, clear_command=self._clear_bg)
+        self.path_track = self._create_file_row(file_box, "Geographic track:", self._browse_track)
+        
+        lib_frame = ttk.Frame(file_box)
+        lib_frame.pack(fill=tk.X, pady=3)
+        ttk.Label(lib_frame, text="Nuclear library:", width=22, anchor='w').pack(side=tk.LEFT)
+        self.lib_var = tk.StringVar()
+        self.lib_cb = ttk.Combobox(lib_frame, textvariable=self.lib_var, state="readonly", width=25)
+        self.lib_cb.pack(side=tk.LEFT, padx=5)
+
+        self.update_library_dropdown()
+        if "JEFF-3.3" in self.libraries:
+            self.lib_var.set("JEFF-3.3")
+
+        hw_box = ttk.LabelFrame(left_frame, text=" Hardware Interface ", padding=10)
+        hw_box.pack(fill=tk.X, pady=5)
+
+        self.conn_status_var = tk.StringVar(value="Status: Offline X")
+        self.status_label = ttk.Label(hw_box, textvariable=self.conn_status_var, foreground="red", font=('', 10, 'bold'))
+        self.status_label.pack(side=tk.TOP, anchor='w', pady=(0, 5))
+
+        conn_row = ttk.Frame(hw_box)
+        conn_row.pack(fill=tk.X, pady=(0, 4))
+
+        self.usb_btn = ttk.Button(conn_row, text="Connect USB", command=self._connect_usb)
+        self.usb_btn.pack(side=tk.LEFT, padx=2)
+        self.bt_btn = ttk.Button(conn_row, text="Connect Bluetooth", command=self._connect_bluetooth)
+        self.bt_btn.pack(side=tk.LEFT, padx=2)
+        self.disconnect_btn = ttk.Button(conn_row, text="Disconnect", command=self._disconnect_hardware, state=tk.DISABLED)
+        self.disconnect_btn.pack(side=tk.LEFT, padx=2)
+
+        ctrl_row = ttk.Frame(hw_box)
+        ctrl_row.pack(fill=tk.X)
+
+        self.live_btn = ttk.Button(ctrl_row, text="Start Live View", command=self._toggle_live_view, state=tk.DISABLED)
+        self.live_btn.pack(side=tk.LEFT, padx=2)
+        self.reset_spec_btn = ttk.Button(ctrl_row, text="Reset Spectrum", command=self._reset_live_spectrum, state=tk.DISABLED)
+        self.reset_spec_btn.pack(side=tk.LEFT, padx=2)
+        self.live_peaks_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(ctrl_row, text="Live Peak Eval", variable=self.live_peaks_var).pack(side=tk.LEFT, padx=5)
+
+        opt_box = ttk.LabelFrame(left_frame, text=" Configuration & Constraints ", padding=10)
+        opt_box.pack(fill=tk.X, pady=5)
+
+        ttk.Label(opt_box, text="ROI of nuclides:").grid(row=0, column=0, sticky='w', pady=2)
+        self.chain_var = tk.StringVar(value="U-Chains Only")
+        ttk.Combobox(opt_box, textvariable=self.chain_var, state="readonly", values=["All Chains", "U-Chains Only", "Th-Chain Only", "All Nuclides"]).grid(row=0, column=1, sticky='ew', pady=2, padx=5)
+
+        ttk.Label(opt_box, text="Base Tolerance [keV]:").grid(row=1, column=0, sticky='w', pady=2)
+        self.tol_var = tk.DoubleVar(value=2.8)
+        ttk.Entry(opt_box, textvariable=self.tol_var, width=10).grid(row=1, column=1, sticky='w', pady=2, padx=5)
+
+        ttk.Label(opt_box, text="Detector FWHM [%]:").grid(row=2, column=0, sticky='w', pady=2)
+        self.fwhm_var = tk.DoubleVar(value=8.4)
+        ttk.Entry(opt_box, textvariable=self.fwhm_var, width=10).grid(row=2, column=1, sticky='w', pady=2, padx=5)
+
+        ttk.Label(opt_box, text="Physics model:").grid(row=3, column=0, sticky='w', pady=2)
+        self.model_var = tk.StringVar(value="Complex (Multi-peak)")
+        ttk.Combobox(opt_box, textvariable=self.model_var, state="readonly", values=["Complex (Multi-peak)", "Simple (Standalone)"]).grid(row=3, column=1, sticky='ew', pady=2, padx=5)
+
+        ttk.Label(opt_box, text="Measurement time [s]:").grid(row=4, column=0, sticky='w', pady=2)
+        self.time_var = tk.DoubleVar(value=1.0)
+        ttk.Entry(opt_box, textvariable=self.time_var, width=10).grid(row=4, column=1, sticky='w', pady=2, padx=5)
+
+        self.include_xrays_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(opt_box, text="Include X-ray lines", variable=self.include_xrays_var).grid(row=5, column=0, columnspan=2, sticky='w', pady=2)
+
+        self.model_combo_var = tk.StringVar(value="Radiacode 110")
+        ttk.Label(opt_box, text="Model Preset:").grid(row=6, column=0, sticky='w', pady=2)
+        self.model_preset_combo = ttk.Combobox(
+            opt_box,
+            textvariable=self.model_combo_var,
+            values=["Radiacode 102", "Radiacode 103", "Radiacode 103G", "Radiacode 110"],
+            state="readonly",
+            width=14,
+        )
+        self.model_preset_combo.grid(row=6, column=1, sticky='ew', padx=5, pady=2)
+        self.model_preset_combo.bind(
+            "<<ComboboxSelected>>",
+            lambda e: self.apply_model_fwhm_preset(self.model_combo_var.get(), is_offline_manual=True),
+        )
+
+        btn_frame = ttk.Frame(left_frame, padding=5)
+        btn_frame.pack(fill=tk.X, pady=5)
+        
+        ttk.Button(btn_frame, text="Run peak analysis", style='Accent.TButton', command=self._run_analysis).pack(side=tk.LEFT, padx=2)
+        self.cal_btn = ttk.Button(btn_frame, text="Calibration curve", style='Accent.TButton', command=lambda: self.cal_tab.plot_calibration_curve(), state=tk.DISABLED)
+        self.cal_btn.pack(side=tk.LEFT, padx=2)
+        self.new_cal_btn = ttk.Button(btn_frame, text="New calibration", style='Accent.TButton', command=lambda: self.cal_tab.run_new_calibration(), state=tk.DISABLED)
+        self.new_cal_btn.pack(side=tk.LEFT, padx=2)
+        self.fingerprint_btn = ttk.Button(btn_frame, text="Fingerprint", command=self._run_fingerprint, state=tk.DISABLED)
+        self.fingerprint_btn.pack(side=tk.LEFT, padx=2)
+        ttk.Button(btn_frame, text="Plot track", style='Accent.TButton', command=self._run_track_analysis).pack(side=tk.LEFT, padx=2)
+
+        self.results_panel = ResultsPanel(left_frame, controller=self)
+        self.results_panel.pack(fill=tk.BOTH, expand=True, pady=5)
+
+        right_frame = ttk.Frame(main_paned, padding=5)
+        main_paned.add(right_frame, weight=3)
+
+        self.notebook = ttk.Notebook(right_frame)
+        self.notebook.pack(fill=tk.BOTH, expand=True)
+        self.notebook.bind("<<NotebookTabChanged>>", self._on_tab_changed)
+
+        self.spectrum_tab = SpectrumTab(self.notebook, controller=self)
+        self.notebook.add(self.spectrum_tab, text=" Interactive Spectrum ")
+
+        self.telemetry_tab = TelemetryTab(self.notebook, controller=self)
+        self.notebook.add(self.telemetry_tab, text=" Live Telemetry ")
+
+        self.cal_tab = CalibrationTab(self.notebook, controller=self)
+        self.notebook.add(self.cal_tab, text=" Calibration Curve ")
+        
+        self.fingerprint_tab = FingerprintTab(self.notebook, self)
+        self.notebook.add(self.fingerprint_tab, text="Fingerprint")
+
+        self.map_tab = MapTab(self.notebook, controller=self)
+        self.notebook.add(self.map_tab, text=" Interactive Survey Map ")
+        
+    def _apply_calibration(self, df, force=True):
+        """Applies UI calibration coefficients to a dataframe.
+        When force=False (offline CSVs), preserves any existing valid energy column."""
+        if df is None or df.empty:
+            return df
+
+        if not force and 'energy' in df.columns:
+            e_vals = pd.to_numeric(df['energy'], errors='coerce')
+            if e_vals.notna().all() and (e_vals != 0.0).any():
+                return df
+
+        try:
+            a = float(self.cal_tab.cal_a_var.get())
+            b = float(self.cal_tab.cal_b_var.get())
+            c = float(self.cal_tab.cal_c_var.get())
+
+            # If UI is set to default (0, 1, 0), don't wipe out existing CSV energy data
+            if a == 0.0 and b == 1.0 and c == 0.0:
+                if 'energy' not in df.columns or (df['energy'] == 0.0).all():
+                    df['energy'] = df['channel'].astype(float)
+            else:
+                df['energy'] = c + (b * df['channel']) + (a * (df['channel'] ** 2))
+        except Exception:
+            pass
+        return df
+
+    def _on_hardware_connected(self, transport_label, info, cal):
+        """Shared UI and calibration sync after either USB or Bluetooth connects."""
+        self._is_connecting = False
+        self._hw_meta_fetched = False
+        self._latched_usb_model = None
+
+        status_color = "#1E90FF" if transport_label == "Bluetooth" else "green"
+        self.conn_status_var.set(f"Status: Online O ({transport_label})")
+        self.status_label.config(foreground=status_color)
+        self.usb_btn.config(state=tk.DISABLED)
+        self.bt_btn.config(state=tk.DISABLED)
+        self.disconnect_btn.config(state=tk.NORMAL)
+        self.live_btn.config(state=tk.NORMAL)
+        self.reset_spec_btn.config(state=tk.NORMAL)
+
+        self.device_info_str = f"Detector: {info}\n" if info else ""
+
+        if cal:
+            self.cal_tab.cal_a_var.set(f"{cal['a']:.5e}")
+            self.cal_tab.cal_b_var.set(f"{cal['b']:.5f}")
+            self.cal_tab.cal_c_var.set(f"{cal['c']:.5f}")
+
+    def _disconnect_hardware(self, status_text="Status: Offline X"):
+        """Stops live polling (if active) and cleanly releases the USB or BLE link."""
+        if self.is_live_polling:
+            self._toggle_live_view()
+
+        self.bridge.disconnect()
+        self._is_connecting = False
+        self._hw_meta_fetched = False
+        self._latched_usb_model = None
+
+        self.conn_status_var.set(status_text)
+        self.status_label.config(foreground="red")
+        self.usb_btn.config(state=tk.NORMAL)
+        self.bt_btn.config(state=tk.NORMAL)
+        self.disconnect_btn.config(state=tk.DISABLED)
+        self.live_btn.config(state=tk.DISABLED)
+        self.reset_spec_btn.config(state=tk.DISABLED)
+
+    def _connect_usb(self):
+        if self._is_connecting:
+            return
+        if self.is_live_polling:
+            self._toggle_live_view()
+
+        success, msg = self.bridge.connect_usb()
+        if success:
+            info = self.bridge.get_device_info()
+            cal = self.bridge.read_calibration()
+            self._on_hardware_connected("USB", info, cal)
+        else:
+            self.conn_status_var.set("Status: Offline X")
+            self.status_label.config(foreground="red")
+            if "not supported" in msg.lower():
+                messagebox.showerror("Unsupported Device", msg)
+            else:
+                messagebox.showerror("Connection Error", f"Failed to connect to detector:\n{msg}")
+
+    def _connect_bluetooth(self):
+        if self._is_connecting:
+            return
+
+        dialog = tk.Toplevel(self)
+        dialog.title("Connect Radiacode via Bluetooth")
+        dialog.geometry("430x320")
+        dialog.transient(self)
+        dialog.grab_set()
+
+        status_var = tk.StringVar(value="Scanning for nearby Radiacode devices...")
+        ttk.Label(dialog, textvariable=status_var, font=('Segoe UI', 9, 'italic')).pack(anchor='w', padx=10, pady=(10, 4))
+
+        list_frame = ttk.Frame(dialog)
+        list_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
+        device_listbox = tk.Listbox(list_frame, height=6)
+        device_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=device_listbox.yview)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        device_listbox.config(yscrollcommand=scrollbar.set)
+
+        discovered_macs = []
+
+        mac_frame = ttk.Frame(dialog)
+        mac_frame.pack(fill=tk.X, padx=10, pady=6)
+        ttk.Label(mac_frame, text="MAC Address:").pack(side=tk.LEFT)
+        mac_var = tk.StringVar(value=self.last_ble_mac)
+        ttk.Entry(mac_frame, textvariable=mac_var).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(6, 0))
+
+        show_all_var = tk.BooleanVar(value=False)
+
+        def on_select(_event=None):
+            sel = device_listbox.curselection()
+            if sel and sel[0] < len(discovered_macs):
+                mac_var.set(discovered_macs[sel[0]])
+
+        device_listbox.bind("<<ListboxSelect>>", on_select)
+
+        def run_scan():
+            scan_btn.config(state=tk.DISABLED)
+            status_var.set("Scanning for BLE devices (5 s)...")
+            device_listbox.delete(0, tk.END)
+            discovered_macs.clear()
+            radiacode_only = not show_all_var.get()
+
+            def worker():
+                try:
+                    found = scan_radiacode_devices(timeout=5.0, radiacode_only=radiacode_only)
+                    err = None
+                except Exception as exc:
+                    found = []
+                    err = str(exc)
+
+                def update_ui():
+                    if not dialog.winfo_exists():
+                        return
+                    scan_btn.config(state=tk.NORMAL)
+                    if err:
+                        status_var.set(f"Scan error: {err}")
+                        return
+                    if not found:
+                        status_var.set("No matching devices found. Ensure mobile app is disconnected.")
+                        return
+                    for name, addr in found:
+                        discovered_macs.append(addr)
+                        device_listbox.insert(tk.END, f"{name}  ({addr})")
+                    status_var.set(f"Found {len(found)} device(s). Select one or use the MAC box below.")
+                    if len(found) == 1:
+                        device_listbox.selection_set(0)
+                        mac_var.set(found[0][1])
+
+                self.after(0, update_ui)
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        def on_confirm(_event=None):
+            mac = mac_var.get().strip()
+            if not mac:
+                messagebox.showwarning("Missing MAC", "Select a device or enter a valid Bluetooth MAC address.", parent=dialog)
+                return
+            sel = device_listbox.curselection()
+            if sel and is_radiacode_zero(device_listbox.get(sel[0])):
+                messagebox.showerror("Unsupported Device", UNSUPPORTED_ZERO_MSG, parent=dialog)
+                return
+            dialog.destroy()
+            self._start_bluetooth_connect(mac)
+
+        device_listbox.bind("<Double-Button-1>", on_confirm)
+
+        opt_row = ttk.Frame(dialog)
+        opt_row.pack(fill=tk.X, padx=10, pady=(0, 6))
+        ttk.Checkbutton(opt_row, text="Show all BLE devices", variable=show_all_var, command=run_scan).pack(side=tk.LEFT)
+
+        btn_row = ttk.Frame(dialog)
+        btn_row.pack(fill=tk.X, padx=10, pady=(0, 10))
+        scan_btn = ttk.Button(btn_row, text="Rescan", command=run_scan)
+        scan_btn.pack(side=tk.LEFT)
+        ttk.Button(btn_row, text="Cancel", command=dialog.destroy).pack(side=tk.RIGHT, padx=(4, 0))
+        ttk.Button(btn_row, text="Connect", style='Accent.TButton', command=on_confirm).pack(side=tk.RIGHT)
+
+        run_scan()
+
+    def _start_bluetooth_connect(self, mac_address):
+        if self.is_live_polling:
+            self._toggle_live_view()
+
+        self._is_connecting = True
+        self.usb_btn.config(state=tk.DISABLED)
+        self.bt_btn.config(state=tk.DISABLED)
+        self.conn_status_var.set("Status: Connecting to BLE...")
+        self.status_label.config(foreground="orange")
+
+        def worker():
+            success, msg = self.bridge.connect_bluetooth(mac_address)
+            info = self.bridge.get_device_info() if success else ""
+            cal = self.bridge.read_calibration() if success else None
+
+            def finish():
+                if success:
+                    self.last_ble_mac = mac_address
+                    self._save_settings()
+                    self._on_hardware_connected("Bluetooth", info, cal)
+                else:
+                    self._is_connecting = False
+                    self.usb_btn.config(state=tk.NORMAL)
+                    self.bt_btn.config(state=tk.NORMAL)
+                    self.conn_status_var.set("Status: Offline X")
+                    self.status_label.config(foreground="red")
+                    if "not supported" in msg.lower():
+                        messagebox.showerror("Unsupported Device", msg)
+                    else:
+                        messagebox.showerror(
+                            "Bluetooth Connection Error",
+                            f"Failed to connect to detector at {mac_address}:\n{msg}\n\nMake sure the Radiacode is powered on and disconnected from the phone app."
+                        )
+
+            self.after(0, finish)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _toggle_live_view(self):
+        if not self.is_live_polling:
+            self.is_live_polling = True
+            self.is_live_data_active = True  
+            self.path_sample.set("Not Selected") 
+            self.live_btn.config(text="Stop Live View")
+            self.time_var.set(1.0)  # Reset timer on start
+            self._poll_hardware()
+        else:
+            self.is_live_polling = False
+            self.is_live_data_active = False
+            self.live_btn.config(text="Start Live View")
+            
+            # Cancel the hardware polling loop so USB communication stops
+            if getattr(self, 'live_update_job', None):
+                self.after_cancel(self.live_update_job)
+                self.live_update_job = None
+                
+            if hasattr(self, 'spectrum_tab'):
+                self.spectrum_tab.clear_highlights()
+        self.spectrum_tab.canvas.draw_idle()
+                
+    def _reset_live_spectrum(self):
+        """Asks for confirmation before clearing the hardware spectrum memory."""
+        confirm = messagebox.askyesno(
+            "Confirm Reset",
+            "Are you sure you want to reset the live spectrum?\nThis action cannot be undone."
+        )
+        if not confirm:
+            return
+
+        if self.bridge.reset_spectrum():
+            self.time_var.set(1.0)  # Reset timer on wipe
+            self.live_duration = 0.0
+            self.accumulation_time_sec = 0.0
+            if self.df_sample is not None and (self.is_live_data_active or self.path_sample.get() == "Not Selected"):
+                self.df_sample['count'] = 0
+                self.continuum = None
+                self.results_df = None
+                if hasattr(self, 'results_panel'):
+                    self.results_panel.update_peaks()
+                self._force_update_plot()
+        else:
+            messagebox.showerror("Reset Error", "Failed to clear the detector spectrum memory.")
+            
+    def _parse_and_apply_header_metadata(self, filepath: str):
+        """Scans the metadata header of an imported CSV/TXT file and safely updates UI controls."""
+        if not os.path.exists(filepath):
+            return
+
+        try:
+            self._last_parsed_sample_path = filepath
+            with open(filepath, 'r', encoding='utf-8-sig', errors='ignore') as f:
+                for line in f:
+                    line = line.strip().lstrip('\ufeff')
+
+                    if not line.startswith('#'):
+                        if len(line) > 0:
+                            break
+                        continue
+
+                    line_lower = line.lower()
+
+                    # 1. Extract detector model -> Update hardware preset in main window
+                    if "detector model" in line_lower:
+                        parts = line.split(":", 1)
+                        if len(parts) > 1:
+                            model_val = parts[1].strip()
+                            if model_val and model_val.upper() != "UNKNOWN":
+                                self.detector_model = model_val
+                                self.apply_model_fwhm_preset(model_val, is_offline_manual=True)
+
+                    # 2. Extract accumulation time -> update measurement time in main window
+                    elif "accumulation time" in line_lower:
+                        parts = line.split(":", 1)
+                        if len(parts) > 1:
+                            time_str = parts[1].strip()
+                            match = re.search(r"([0-9.]+)\s*(?:sec|s|\()", time_str, re.IGNORECASE)
+                            if match:
+                                sec_val = float(match.group(1))
+                                if sec_val > 0:
+                                    self.accumulation_time_sec = sec_val
+                                    self.time_var.set(round(sec_val, 2))
+
+            self.update_idletasks()
+
+        except Exception as e:
+            print(f"Notice: Could not parse metadata header from {filepath}: {e}")
+
+    def _poll_hardware(self):
+        if not self.is_live_polling: return
+
+        live_result = self.bridge.fetch_live_spectrum()
+        if isinstance(live_result, tuple):
+            live_df, duration = live_result
+            self.live_duration = duration 
+            if duration > 0: self.time_var.set(round(duration, 1))
+        else:
+            live_df = live_result
+            if live_df is not None:
+                self.time_var.set(round(self.time_var.get() + 1.0, 1))
+
+        try:
+            self.accumulation_time_sec = float(self.time_var.get())
+        except (ValueError, TypeError):
+            self.accumulation_time_sec = 0.0
+
+        if live_df is not None:
+            self.df_sample = self._apply_calibration(live_df)
+            
+            if self.df_bg is None or (hasattr(self.df_bg, 'empty') and not self.df_bg.empty and (self.df_bg['count'] == 0.0).all()):
+                self._load_background_file()
+            
+            s_counts = self.df_sample['count'].values
+        energies = self.df_sample['energy'].values
+        if len(s_counts) > 0:
+            self.continuum = snip_bg(s_counts, energies, fwhm_662_pct=float(self.fwhm_var.get()))
+                
+            # --- FINGERPRINT DATA BUFFER ---
+            self.current_energies = self.df_sample['energy'].values
+            self.current_counts = self.df_sample['count'].values
+
+        telemetry = self.bridge.fetch_live_telemetry()
+        if not self.bridge.is_connected:
+            self._disconnect_hardware(status_text="Status: Offline X (Connection Lost)")
+            return
+
+        transport = self.bridge.connection_type or "USB"
+        if telemetry:
+            status_color = "#1E90FF" if transport == "Bluetooth" else "green"
+            parts = [
+                f"Status: Online O ({transport})",
+                f"Dose rate: {telemetry['dose_rate']:.4f} µSv/h",
+                f"Count rate: {telemetry['cps']:.1f} cps",
+            ]
+            if telemetry.get('temperature') is not None:
+                parts.append(f"Temp: {telemetry['temperature']:.1f} °C")
+            if telemetry.get('battery') is not None:
+                parts.append(f"Batt: {telemetry['battery']:.0f}%")
+            if telemetry.get('accumulated_dose') is not None:
+                parts.append(f"Dose: {telemetry['accumulated_dose']:.3f} µSv")
+
+            self.conn_status_var.set(" | ".join(parts))
+            self.status_label.config(foreground=status_color)
+            self.telemetry_tab.update_telemetry(telemetry)
+
+        if not self._hw_meta_fetched and self.bridge.is_connected and getattr(self.bridge, 'device', None) is not None:
+            dev = self.bridge.device
+            try:
+                # 1. Extract serial number
+                if hasattr(dev, 'hw_serial_number'):
+                    hw = dev.hw_serial_number()
+                    sn_str = str(hw[0] if isinstance(hw, (list, tuple)) else hw)
+                    if sn_str and "object at" not in sn_str:
+                        self.serial_number = sn_str
+
+                # 2. Extract firmware version
+                if hasattr(dev, 'fw_version'):
+                    fw = dev.fw_version()
+                    app_fw = fw[-1] if isinstance(fw, tuple) and isinstance(fw[0], tuple) else fw
+                    if isinstance(app_fw, (list, tuple)) and len(app_fw) >= 2:
+                        self.firmware_version = f"{app_fw[0]}.{app_fw[1]}"
+                    else:
+                        self.firmware_version = str(app_fw)
+
+                # 3. Derive exact hardware model from product serial
+                    model_str = ""
+                    if hasattr(dev, 'serial_number'):
+                        try:
+                            prod_sn = dev.serial_number()
+                            model_str = str(prod_sn[0] if isinstance(prod_sn, (list, tuple)) else prod_sn).upper()
+                        except Exception:
+                            model_str = ""
+
+                    if '103G' in model_str:
+                        self.detector_model = "Radiacode 103G"
+                    elif '103' in model_str:
+                        self.detector_model = "Radiacode 103"
+                    elif '102' in model_str:
+                        self.detector_model = "Radiacode 102"
+                    elif '110' in model_str:
+                        self.detector_model = "Radiacode 110"
+                    else:
+                        self.detector_model = "Radiacode 110"  # default
+
+                self._hw_meta_fetched = True
+            except Exception:
+                pass
+
+        # sync UI Combobox label, FWHM math, and Plot Title when USB connects
+        if getattr(self, 'detector_model', 'UNKNOWN') != 'UNKNOWN' and self.bridge.is_connected:
+            if getattr(self, '_latched_usb_model', None) != self.detector_model:
+                self._latched_usb_model = self.detector_model
+                self.apply_model_fwhm_preset(self.detector_model, is_offline_manual=False)
+
+        # Update bottom UI report string
+        m_clean = getattr(self, 'detector_model', 'Radiacode 110')
+        s_clean = getattr(self, 'serial_number', 'UNKNOWN')
+        f_clean = getattr(self, 'firmware_version', 'UNKNOWN')
+        self.device_info_str = f"{m_clean} (SN: {s_clean}) - FW: {f_clean} | "
+
+        if self.live_peaks_var.get():
+            self._silent_run_analysis()
+        else:
+            target_report = f"{self.device_info_str}Live view active (Peak Evaluation Disabled)."
+            if getattr(self, 'current_peak_report', '') != target_report:
+                self.results_df = None
+                self.current_peak_report = target_report
+                if hasattr(self, 'notebook') and hasattr(self, 'map_tab'):
+                    if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                        self.results_panel.set_report(self.current_peak_report)
+                        self.results_panel.update_peaks()
+
+        if self.df_sample is not None and hasattr(self, 'spectrum_tab'):
+            p_b = getattr(self, 'path_bg', None)
+            bg_name = os.path.basename(p_b.get()) if p_b and "Not Selected" not in p_b.get() else "None"
+            self.spectrum_tab.update_plot("Live Detector Feed", bg_name)
+
+        poll_interval_ms = 1500 if self.bridge.connection_type == "Bluetooth" else 1000
+        self.live_update_job = self.after(poll_interval_ms, self._poll_hardware)
+        
+    def _format_chain_classification_report(self, clf, prefix_tag=""):
+        """Formats the physics-weighted U/Th chain classification summary for the report box."""
+        if clf['decision'] == "Mixed (U + Th)":
+            prob_line = f"Chain share: U {clf['u_prob']:.1f}% | Th {clf['th_prob']:.1f}%"
+        elif clf['decision'] == "Undetermined":
+            prob_line = "Certainty: N/A"
+        else:
+            prob_line = f"Certainty ({clf['decision']}): {clf['certainty']:.1f} %"
+
+        header = prefix_tag.rstrip(" |\n")
+        if header:
+            header += "\n"
+
+        return (
+            f"{header}"
+            f"U-peaks: {clf['n_u']} (Score: {clf['score_u']:.1f}, MAE: {clf['mae_u']:.2f} keV)\n"
+            f"Th-peaks: {clf['n_th']} (Score: {clf['score_th']:.1f}, MAE: {clf['mae_th']:.2f} keV)\n"
+            f"{prob_line}\n"
+            f"Detected: {clf['decision']}"
+        )
+        
+    def _silent_run_analysis(self):
+        """Executes live background photopeak deconvolution without triggering canvas repaints."""
+        if not getattr(self, 'is_live_data_active', False):
+            return
+        if self.df_sample is None or self.df_sample.empty:
+            return
+
+        try:
+            lib_name = self._get_current_library_name()
+            include_xrays = bool(self.include_xrays_var.get()) if hasattr(self, 'include_xrays_var') else True
+            lib_cache_key = (lib_name, include_xrays)
+
+            # Reload and filter library only when the selected library or X-ray toggle changes
+            if getattr(self, 'df_iso', None) is None or getattr(self, '_last_silent_lib_key', None) != lib_cache_key:
+                if lib_name in self.libraries:
+                    df_lib = pd.DataFrame(self.libraries[lib_name])
+                    if not df_lib.empty:
+                        if 'Uncertainty' not in df_lib.columns:
+                            df_lib['Uncertainty'] = 0.0
+                        if 'Type' not in df_lib.columns:
+                            df_lib['Type'] = 'Gamma'
+                        if not include_xrays:
+                            df_lib = df_lib[df_lib['Type'].str.lower() != 'x-ray']
+                    self.df_iso = df_lib
+                    self._last_silent_lib_key = lib_cache_key
+
+                    if (
+                        hasattr(self, 'spectrum_tab')
+                        and hasattr(self.spectrum_tab, 'overlay_group_combo')
+                        and not self.df_iso.empty
+                        and 'Chain' in self.df_iso.columns
+                    ):
+                        groups = ["None", "U-chains"] + sorted([
+                            str(x) for x in self.df_iso['Chain'].dropna().unique()
+                            if str(x) not in ["None", "U-chains", "Misc."]
+                        ])
+                        self.spectrum_tab.overlay_group_combo.config(values=groups)
+                        if self.spectrum_tab.overlay_group_var.get() not in groups:
+                            self.spectrum_tab.overlay_group_var.set("None")
+
+            if self.df_iso is None or self.df_iso.empty:
+                return
+
+            tol = float(self.tol_var.get()) if hasattr(self, 'tol_var') else 2.8
+            fwhm_pct = float(self.fwhm_var.get()) if hasattr(self, 'fwhm_var') else 8.4
+            model_choice = self.model_var.get() if hasattr(self, 'model_var') else "Complex (Multi-peak)"
+            choice = self.chain_var.get() if hasattr(self, 'chain_var') else "All Chains"
+
+            # Keep fingerprint buffers fresh
+            self.current_energies = self.df_sample['energy'].values
+            self.current_counts = self.df_sample['count'].values
+
+            try:
+                if choice == "All Chains":
+                    u_results, _ = compute_peaks(
+                        self.df_sample, self.df_iso, ['35U-chain', '38U-chain'],
+                        tol, model_choice, fwhm_662_pct=fwhm_pct,
+                    )
+                    th_results, _ = compute_peaks(
+                        self.df_sample, self.df_iso, ['Th-chain'],
+                        tol, model_choice, fwhm_662_pct=fwhm_pct,
+                    )
+                    clf = classify_decay_chains(u_results, th_results)
+                    peaks_df = clf['selected_df']
+                    report_str = self._format_chain_classification_report(
+                        clf,
+                        prefix_tag=f"Live view active ({lib_name})\n{self.device_info_str}",
+                    )
+                else:
+                    if choice == "U-Chains Only":
+                        allowed_chains = ['35U-chain', '38U-chain']
+                    elif choice == "Th-Chain Only":
+                        allowed_chains = ['Th-chain']
+                    else:
+                        allowed_chains = None
+
+                    peaks_df, _ = compute_peaks(
+                        self.df_sample, self.df_iso, allowed_chains,
+                        tol, model_choice, fwhm_662_pct=fwhm_pct,
+                    )
+                    n_peaks = len(peaks_df) if (peaks_df is not None and not peaks_df.empty) else 0
+                    dev_info = self.device_info_str.rstrip(" |\n")
+                    dev_line = f"{dev_info}\n" if dev_info else ""
+                    report_str = f"Live view active ({lib_name})\n{dev_line}Identified Peaks: {n_peaks}"
+
+            except Exception as e:
+                print(f"Live peak analysis error: {e}")
+                peaks_df = None
+                report_str = "Error in live peak analysis"
+
+            self.results_df = peaks_df
+
+            if self.results_df is not None and not self.results_df.empty:
+                t = self.time_var.get() if hasattr(self, 'time_var') and self.time_var.get() > 0 else 1.0
+                apply_activity(self.results_df, t, getattr(self, 'detector_model', 'Radiacode 110'))
+
+            self.current_peak_report = report_str
+
+            if hasattr(self, 'notebook') and hasattr(self, 'map_tab'):
+                if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                    self.results_panel.set_report(self.current_peak_report)
+                    self.results_panel.update_peaks()
+
+            if self.results_df is not None and not self.results_df.empty:
+                if hasattr(self, 'cal_btn') and self.cal_btn is not None:
+                    self.cal_btn.config(state=tk.NORMAL)
+                if hasattr(self, 'fingerprint_btn') and self.fingerprint_btn is not None:
+                    self.fingerprint_btn.config(state=tk.NORMAL)
+            else:
+                if getattr(self, 'is_live_data_active', False):
+                    if hasattr(self, 'cal_btn') and self.cal_btn is not None:
+                        self.cal_btn.config(state=tk.DISABLED)
+                    if hasattr(self, 'new_cal_btn') and self.new_cal_btn is not None:
+                        self.new_cal_btn.config(state=tk.DISABLED)
+                    if hasattr(self, 'fingerprint_btn') and self.fingerprint_btn is not None:
+                        self.fingerprint_btn.config(state=tk.NORMAL)
+
+        except Exception as e:
+            print(f"Silent analysis error: {e}")
+
+    def _on_tab_changed(self, event=None):
+        current_tab = self.notebook.index(self.notebook.select())
+        if current_tab == self.notebook.index(self.map_tab):
+            self.results_panel.update_track()
+            self.results_panel.set_report(self.current_track_report)
+        else:
+            self.results_panel.update_peaks()
+            self.results_panel.set_report(self.current_peak_report)
+
+    def _load_settings(self):
+        if os.path.exists(self.config_file):
+            try:
+                with open(self.config_file, 'r') as f:
+                    d = json.load(f)
+                    if 'current_theme' in d: self._set_theme(d['current_theme'])
+                    if 'path_sample' in d: self.path_sample.set(d['path_sample'])
+                    if 'path_bg' in d: self.path_bg.set(d['path_bg'])
+                    if 'path_track' in d: self.path_track.set(d['path_track'])
+                    if 'lib_name' in d and d['lib_name'] in self.libraries:
+                        self.lib_var.set(d['lib_name']) 
+                    if 'cal_a' in d: self.cal_tab.cal_a_var.set(d['cal_a'])
+                    if 'cal_b' in d: self.cal_tab.cal_b_var.set(d['cal_b'])
+                    if 'cal_c' in d: self.cal_tab.cal_c_var.set(d['cal_c'])
+                    if 'cal_curr_color' in d: self.cal_tab.cal_curr_color_var.set(d['cal_curr_color'])
+                    if 'cal_pts_color' in d: self.cal_tab.cal_pts_color_var.set(d['cal_pts_color'])
+                    if 'cal_cw_color' in d: self.cal_tab.cal_cw_color_var.set(d['cal_cw_color'])
+                    if 'smooth_val' in d: 
+                        self.spectrum_tab.smooth_var.set(d['smooth_val'])
+                        self.spectrum_tab.smooth_val_label.config(text=str(int(d['smooth_val'])))
+                    if 'xscale_var' in d: self.spectrum_tab.xscale_var.set(d['xscale_var'])
+                    if 'physics_model' in d: self.model_var.set(d['physics_model'])
+                    if 'include_xrays' in d: self.include_xrays_var.set(d['include_xrays'])
+                    ov_grp = d.get('overlay_group', "None")
+                    if ov_grp == "Misc.": ov_grp = "None"
+                    self.spectrum_tab.overlay_group_var.set(ov_grp)
+                    if 'map_size' in d: self.map_tab.map_size_var.set(d['map_size'])
+                    if 'last_ble_mac' in d and d['last_ble_mac']:
+                        self.last_ble_mac = d['last_ble_mac']
+                        
+            except Exception: pass
+
+    def _save_settings(self):
+        data = {
+            'current_theme': self.current_theme,
+            'path_sample': self.path_sample.get(), 'path_bg': self.path_bg.get(),
+            'path_track': self.path_track.get(), 'lib_name': self.lib_var.get(),
+            'cal_a': self.cal_tab.cal_a_var.get(), 'cal_b': self.cal_tab.cal_b_var.get(),
+            'cal_c': self.cal_tab.cal_c_var.get(), 'cal_curr_color': self.cal_tab.cal_curr_color_var.get(),
+            'cal_pts_color': self.cal_tab.cal_pts_color_var.get(), 'cal_cw_color': self.cal_tab.cal_cw_color_var.get(),
+            'smooth_val': self.spectrum_tab.smooth_var.get(), 'overlay_group': self.spectrum_tab.overlay_group_var.get(),
+            'xscale_var': self.spectrum_tab.xscale_var.get(),
+            'physics_model': self.model_var.get(),
+            'include_xrays': self.include_xrays_var.get(),
+            'map_size': self.map_tab.map_size_var.get(),
+            'last_ble_mac': self.last_ble_mac
+        }
+        try:
+            with open(self.config_file, 'w') as f: json.dump(data, f)
+        except Exception: pass
+
+    def _create_file_row(self, master, label_text, command, clear_command=None):
+        frame = ttk.Frame(master)
+        frame.pack(fill=tk.X, pady=3)
+        ttk.Label(frame, text=label_text, width=22, anchor='w').pack(side=tk.LEFT)
+        var = tk.StringVar(value="Not Selected")
+        ttk.Entry(frame, textvariable=var, state='readonly').pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
+        if clear_command is not None:
+            ttk.Button(frame, text="Clear", width=6, command=clear_command).pack(side=tk.RIGHT, padx=(2, 0))
+        ttk.Button(frame, text="Browse...", width=10, command=command).pack(side=tk.RIGHT)
+        return var
+
+    def _clear_bg(self):
+        self.path_bg.set("Not Selected")
+        self.df_bg = None
+        self._save_settings()
+        if self.df_sample is not None:
+            self._force_update_plot()
+
+    def _browse_sample(self):
+        self._set_path(self.path_sample, [("Spectrum Files", "*.csv;*.txt"), ("CSV Files", "*.csv"), ("Text Files", "*.txt")])
+        if self.path_sample.get() != "Not Selected":
+            if self.is_live_polling:
+                self._toggle_live_view()
+            self.is_live_data_active = False
+            self._parse_and_apply_header_metadata(self.path_sample.get())
+
+            # Wipe lingering live detector data from the interactive plot
+            if hasattr(self, 'spectrum_tab'):
+                self.spectrum_tab.clear_highlights()
+                self.spectrum_tab.ax.clear()
+                self.spectrum_tab.canvas.draw_idle()
+
+    def _load_background_file(self):
+        """Safely loads and calibrates the background spectrum file into memory."""
+        p_b = self.path_bg.get() if hasattr(self, 'path_bg') else "Not Selected"
+        if p_b and "Not Selected" not in p_b and os.path.exists(p_b):
+            try:
+                df_bg_parsed = load_spectrum_file(p_b)
+                if df_bg_parsed is not None and not df_bg_parsed.empty:
+                    self.df_bg = self._apply_calibration(df_bg_parsed, force=False)
+                    return True
+            except Exception as e:
+                print(f"Notice: Could not parse background file {p_b}: {e}")
+        return False
+
+    def _browse_bg(self):
+        self._set_path(self.path_bg, [("Spectrum Files", "*.csv;*.txt"), ("CSV Files", "*.csv"), ("Text Files", "*.txt")])
+        if self.path_bg.get() != "Not Selected" and os.path.exists(self.path_bg.get()):
+            self._load_background_file()
+            self._force_update_plot()
+    
+    def _browse_track(self): self._set_path(self.path_track, [("Radiacode Track Files", "*.rctrk"), ("All Files", "*.*")])
+
+    def _set_path(self, stringvar, filetypes):
+        path = filedialog.askopenfilename(filetypes=filetypes)
+        if path: 
+            stringvar.set(path)
+            self._save_settings() 
+
+    def _set_theme(self, theme_mode):
+        self.current_theme = theme_mode
+        
+        if theme_mode == "dark":
+            self.is_dark_theme = True
+            bg_color, fg_color, card_bg, accent_bg, plot_bg = "#1a202c", "#e2e8f0", "#2d3748", "#2b6cb0", "#1a202c"
+        elif theme_mode == "ocean":
+            self.is_dark_theme = True
+            bg_color, fg_color, card_bg, accent_bg, plot_bg = "#0f172a", "#f8fafc", "#1e293b", "#0284c7", "#0f172a"
+        elif theme_mode == "midnight":
+            self.is_dark_theme = True
+            bg_color, fg_color, card_bg, accent_bg, plot_bg = "#000000", "#e5e5e5", "#111111", "#d946ef", "#000000"
+        elif theme_mode == "forest":
+            self.is_dark_theme = False
+            bg_color, fg_color, card_bg, accent_bg, plot_bg = "#f0fdf4", "#064e3b", "#ffffff", "#059669", "#ffffff"
+        else: # bright
+            self.is_dark_theme = False
+            bg_color, fg_color, card_bg, accent_bg, plot_bg = "#f7fafc", "#2d3748", "#ffffff", "#2b6cb0", "#ffffff"
+            
+        self.theme_colors = {"bg": bg_color, "fg": fg_color, "card": card_bg, "accent": accent_bg, "plot_bg": plot_bg}
+            
+        self.style.configure('.', background=card_bg, foreground=fg_color)
+        self.style.configure('TLabelframe', background=card_bg, foreground=fg_color)
+        self.style.configure('TLabelframe.Label', background=card_bg, foreground=fg_color if self.is_dark_theme else '#1a365d')
+        self.style.configure('TLabel', background=card_bg, foreground=fg_color)
+        
+        self.style.configure('TEntry', fieldbackground=card_bg if self.is_dark_theme else 'white', foreground=fg_color if self.is_dark_theme else 'black')
+        self.style.configure('TButton', background=bg_color if self.is_dark_theme else '#e2e8f0', foreground=fg_color)
+        self.style.configure('Accent.TButton', background=accent_bg, foreground='white')
+        
+        self.style.configure('Treeview', background=card_bg, foreground=fg_color, fieldbackground=card_bg)
+        self.style.configure('Treeview.Heading', background=bg_color if self.is_dark_theme else '#e2e8f0', foreground=fg_color)
+        
+        self.style.map('Treeview', 
+            background=[('selected', accent_bg), ('!selected', card_bg)],
+            foreground=[('selected', 'white'), ('!selected', fg_color)]
+        )
+        
+        self.option_add('*TCombobox*Listbox.background', card_bg)
+        self.option_add('*TCombobox*Listbox.foreground', fg_color)
+        self.option_add('*TCombobox*Listbox.selectBackground', accent_bg)
+        self.option_add('*TCombobox*Listbox.selectForeground', 'white')
+        
+        self.style.configure('TCombobox', fieldbackground=card_bg, background=card_bg, foreground=fg_color)
+        self.style.map('TCombobox', 
+            fieldbackground=[('readonly', card_bg)],
+            foreground=[('readonly', fg_color)],
+            selectbackground=[('readonly', accent_bg)],
+            selectforeground=[('readonly', 'white')]
+        )
+        
+        self.style.configure('TNotebook', background=bg_color)
+        self.style.configure('TNotebook.Tab', background=card_bg, foreground=fg_color, padding=[10, 2])
+        self.style.map('TNotebook.Tab', 
+            background=[('selected', accent_bg), ('active', bg_color)], 
+            foreground=[('selected', 'white'), ('active', fg_color)]
+        )
+            
+        self.configure(bg=bg_color)
+        self._save_settings()
+        
+        if hasattr(self, 'spectrum_tab'):
+            self.spectrum_tab.apply_theme()
+            self.telemetry_tab.apply_theme()
+            self.cal_tab.apply_theme()
+            self.map_tab.apply_theme()
+            self.fingerprint_tab.apply_theme()
+
+    def _run_analysis(self):
+        # When initiating offline analysis, ensure highlights are cleared
+        if not getattr(self, 'is_live_data_active', False):
+            if hasattr(self, 'spectrum_tab'):
+                self.spectrum_tab.clear_highlights()
+
+        p_s, p_b = self.path_sample.get(), self.path_bg.get()
+
+        if not self.is_live_data_active and "Not Selected" not in p_s and p_s and os.path.exists(p_s):
+            if p_s != getattr(self, '_last_parsed_sample_path', None):
+                self._parse_and_apply_header_metadata(p_s)
+
+        if not self.is_live_data_active and ("Not Selected" in p_s or not p_s or not os.path.exists(p_s)):
+            messagebox.showerror("Missing File", "Please browse and select a sample spectrum file, or start a Live View feed.")
+            return
+
+        lib_name = self.lib_var.get()
+        if not lib_name or lib_name not in self.libraries:
+            messagebox.showerror("Missing Library", "Please select a valid Nuclear Library from the dropdown.")
+            return
+
+        if hasattr(self, 'cal_btn') and self.cal_btn is not None:
+            self.cal_btn.config(state=tk.DISABLED)
+        if hasattr(self, 'new_cal_btn') and self.new_cal_btn is not None:
+            self.new_cal_btn.config(state=tk.DISABLED)
+        if hasattr(self, 'fingerprint_btn') and self.fingerprint_btn is not None:
+            self.fingerprint_btn.config(state=tk.DISABLED)
+
+        try:
+            if not self.is_live_data_active:
+                self.df_sample = self._apply_calibration(load_spectrum_file(p_s), force=False)
+                if not self._load_background_file():
+                    self.df_bg = None
+            else:
+                if self.df_sample is None or self.df_sample.empty:
+                    messagebox.showerror("No Live Data", "The live spectrum buffer is empty. Start a live feed first.")
+                    return
+                if not self._load_background_file():
+                    self.df_bg = None
+
+            self.df_iso = pd.DataFrame(self.libraries[lib_name])
+            if self.df_iso.empty:
+                messagebox.showwarning("Empty Library", f"The selected library '{lib_name}' contains no data.")
+                return
+
+            if 'Uncertainty' not in self.df_iso.columns:
+                self.df_iso['Uncertainty'] = 0.0
+            if 'Type' not in self.df_iso.columns:
+                self.df_iso['Type'] = 'Gamma'
+
+            if not self.include_xrays_var.get():
+                self.df_iso = self.df_iso[self.df_iso['Type'].str.lower() != 'x-ray']
+
+            choice = self.chain_var.get()
+            tol = float(self.tol_var.get())
+            fwhm_pct = float(self.fwhm_var.get())
+            model_choice = self.model_var.get()
+
+            groups = ["None", "U-chains"] + sorted([
+                str(x) for x in self.df_iso['Chain'].dropna().unique()
+                if str(x) not in ["None", "U-chains", "Misc."]
+            ])
+            self.spectrum_tab.overlay_group_combo.config(values=groups)
+            if self.spectrum_tab.overlay_group_var.get() not in groups:
+                self.spectrum_tab.overlay_group_var.set("None")
+
+            df_s_aligned = self.df_sample.copy()
+            
+            # --- FINGERPRINT DATA BUFFER ---
+            self.current_energies = df_s_aligned['energy'].values
+            self.current_counts = df_s_aligned['count'].values
+
+            source_tag = (
+                f"Source: Live Detector Feed (Acc. Time: {self.live_duration:.1f} s)\n{self.device_info_str}"
+                if self.is_live_data_active else ""
+            )
+
+            if choice == "All Chains":
+                u_results, self.continuum = compute_peaks(
+                    df_s_aligned, self.df_iso, ['35U-chain', '38U-chain'],
+                    tol, model_choice, fwhm_662_pct=fwhm_pct,
+                )
+                th_results, _ = compute_peaks(
+                    df_s_aligned, self.df_iso, ['Th-chain'],
+                    tol, model_choice, fwhm_662_pct=fwhm_pct,
+                )
+                clf = classify_decay_chains(u_results, th_results)
+                report_str = self._format_chain_classification_report(clf, prefix_tag=source_tag)
+                self.results_df = clf['selected_df']
+            else:
+                if choice == "All Nuclides":
+                    self.results_df, self.continuum = compute_peaks(
+                        df_s_aligned, self.df_iso, None,
+                        tol, model_choice, fwhm_662_pct=fwhm_pct,
+                    )
+                    prefix = "All Nuclides search active."
+                else:
+                    allowed = ['35U-chain', '38U-chain'] if choice == "U-Chains Only" else ['Th-chain']
+                    self.results_df, self.continuum = compute_peaks(
+                        df_s_aligned, self.df_iso, allowed,
+                        tol, model_choice, fwhm_662_pct=fwhm_pct,
+                    )
+                    prefix = "Manual chain filter active."
+
+                if self.results_df is not None and not self.results_df.empty:
+                    avg_diff = self.results_df['Diff'].abs().mean()
+                    report_str = f"{source_tag}{prefix}\nIdentified Peaks: {len(self.results_df)} | Mean Absolute Diff: {avg_diff:.3f} keV"
+                else:
+                    report_str = f"{source_tag}{prefix}\nNo peaks identified within the specified parameters."
+
+            if not self.is_live_data_active:
+                try:
+                    t_val = float(self.time_var.get())
+                except (AttributeError, ValueError, TypeError, tk.TclError):
+                    t_val = 0.0
+                if t_val > 0.0:
+                    self.accumulation_time_sec = t_val
+
+            if self.results_df is not None and not self.results_df.empty:
+                t = getattr(self, 'accumulation_time_sec', 0.0)
+                if t <= 0.0:
+                    t = 1.0
+                apply_activity(self.results_df, t, getattr(self, 'detector_model', 'Radiacode 110'))
+
+            self.current_peak_report = report_str
+
+            if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                self.results_panel.set_report(self.current_peak_report)
+                self.results_panel.update_peaks()
+
+            sample_fn = "Live Detector Feed" if self.is_live_data_active else os.path.basename(p_s)
+            bg_fn = os.path.basename(p_b) if (p_b and "Not Selected" not in p_b and os.path.exists(p_b)) else "None Loaded"
+            self.spectrum_tab.update_plot(sample_fn, bg_fn)
+
+            if hasattr(self, 'cal_btn') and self.cal_btn is not None:
+                self.cal_btn.config(state=tk.NORMAL)
+            if hasattr(self, 'new_cal_btn') and self.new_cal_btn is not None:
+                self.new_cal_btn.config(state=tk.NORMAL)
+            if hasattr(self, 'fingerprint_btn') and self.fingerprint_btn is not None:
+                self.fingerprint_btn.config(state=tk.NORMAL)
+
+        except Exception as e:
+            messagebox.showerror("Processing Error", f"Failed executing parsing modules:\n{str(e)}")
+
+    def _format_track_report(self, stats):
+        return (
+            f"Track: {stats['distance_km']:.3f} km | Duration: {stats['duration_str']} | "
+            f"GPS Acc: {stats['avg_acc']:.1f} m | Temp: {stats['avg_temp']:.1f} °C\n"
+            f"Dose [nSv/h]: Min: {stats['dose_min']:.1f} | Mean: {stats['dose_mean']:.1f} | Max: {stats['dose_max']:.1f}\n"
+            f"Count Rate [CPS]: Min: {stats['cps_min']:.1f} | Mean: {stats['cps_mean']:.1f} | Max: {stats['cps_max']:.1f}"
+        )
+
+    def _run_track_analysis(self):
+        p_t = self.path_track.get()
+        if "Not Selected" in p_t or not p_t:
+            messagebox.showerror("Missing File", "Please choose a valid .rctrk data file first.")
+            return
+        try:
+            self.current_track_df = parse_track_file(p_t)
+            self.map_tab.map_data_var.set("Dose Rate [nSv/h]")
+            self.map_tab.on_map_data_changed()
+            self.map_tab.reset_map_view()
+            self.notebook.select(self.map_tab)
+            self.results_panel.update_track()
+
+            stats = compute_track_stats(self.current_track_df)
+            self.track_duration_sec = stats['duration_sec']
+            self.current_track_report = self._format_track_report(stats)
+            self.results_panel.set_report(self.current_track_report)
+
+        except Exception as e:
+            messagebox.showerror("Track Error", f"Failed to parse track:\n{str(e)}")
+            
+    def update_track_report(self):
+        """Dynamically recalculates all track metrics when rows are added or deleted."""
+        if self.current_track_df is None or self.current_track_df.empty:
+            self.track_duration_sec = 0.0
+            self.current_track_report = "No track data available."
+        else:
+            stats = compute_track_stats(self.current_track_df)
+            self.track_duration_sec = stats['duration_sec']
+            self.current_track_report = self._format_track_report(stats)
+
+        if hasattr(self, 'results_panel'):
+            self.results_panel.set_report(self.current_track_report)
+
+    def _force_update_plot(self):
+        current_tab = self.notebook.index(self.notebook.select())
+        if current_tab == self.notebook.index(self.map_tab):
+            self.map_tab.on_map_data_changed()
+        elif current_tab == self.notebook.index(self.spectrum_tab) or current_tab == self.notebook.index(self.cal_tab):
+            p_s, p_b = self.path_sample.get(), self.path_bg.get()
+            sample_name = "Live Detector Feed" if self.is_live_data_active else os.path.basename(p_s)
+            
+            if self.df_sample is not None:
+                self.spectrum_tab.update_plot(sample_name, os.path.basename(p_b))
+                
+    def update_peak_report(self):
+        """Dynamically recalculates peak metrics when rows are added or deleted."""
+        if self.results_df is None or self.results_df.empty:
+            self.current_peak_report = "No peaks identified within the specified parameters."
+        else:
+            choice = self.chain_var.get()
+            source_tag = (
+                f"Source: Live Detector Feed (Acc. Time: {self.live_duration:.1f} s)\n{self.device_info_str}"
+                if getattr(self, 'is_live_data_active', False) else ""
+            )
+
+            if choice == "All Chains":
+                u_mask = (
+                    self.results_df['Chain'].str.contains('U-chain', na=False)
+                    if 'Chain' in self.results_df.columns
+                    else pd.Series(False, index=self.results_df.index)
+                )
+                th_mask = (
+                    self.results_df['Chain'].str.contains('Th-chain', na=False)
+                    if 'Chain' in self.results_df.columns
+                    else pd.Series(False, index=self.results_df.index)
+                )
+                clf = classify_decay_chains(self.results_df[u_mask], self.results_df[th_mask])
+                self.current_peak_report = self._format_chain_classification_report(clf, prefix_tag=source_tag)
+            else:
+                prefix = "All Nuclides search active." if choice == "All Nuclides" else "Manual chain filter active."
+                avg_diff = self.results_df['Diff'].abs().mean()
+                self.current_peak_report = f"{source_tag}{prefix}\nIdentified Peaks: {len(self.results_df)} | Mean Absolute Diff: {avg_diff:.3f} keV"
+
+        if hasattr(self, 'results_panel'):
+            self.results_panel.set_report(self.current_peak_report)
+            
+    def apply_model_fwhm_preset(self, model_name: str, is_offline_manual: bool = False):
+        """Master dispatcher: synchronizes FWHM math, UI Combobox labels, window titles, and Matplotlib canvas headers."""
+        if not model_name or model_name == "UNKNOWN": 
+            return
+
+        clean_str = str(model_name).strip().lower()
+        words = clean_str.replace('-', ' ').split()
+
+        target_key = None
+
+        # 1. TIER ONE: 1:1 dictionary key match (catches UI Combobox selections)
+        for k in RADIACODE_FWHM_SPECS.keys():
+            if k.lower() == clean_str:
+                target_key = k
+                break
+
+        # 2. TIER TWO: Discrete token match (catches USB serial telemetry)
+        if not target_key:
+            for k in RADIACODE_FWHM_SPECS.keys():
+                short_tag = k.lower().replace('radiacode', '').replace('-', ' ').strip()
+                if short_tag in words:
+                    target_key = k
+                    break
+
+        if not target_key:
+            return
+
+        spec_fwhm = RADIACODE_FWHM_SPECS[target_key]
+
+        # Update FWHM float variable (user input)
+        try:
+            self.fwhm_var.set(spec_fwhm)
+        except AttributeError: pass
+
+        # Keep UI combobox label visually snapped
+        if hasattr(self, 'model_combo_var'):
+            self.model_combo_var.set(target_key)
+        elif hasattr(self, 'model_preset_combo'):
+            self.model_preset_combo.set(target_key)
+
+        # Store master model state
+        self.detector_model = target_key
+
+        # 4. INSTANT CANVAS REPAINT
+        if hasattr(self, 'spectrum_tab'):
+            p_bg = getattr(self, 'path_bg', None)
+            bg_str = os.path.basename(p_bg.get()) if p_bg and "Not Selected" not in p_bg.get() else "None"
+            feed_name = "Live Detector Feed" if getattr(self, 'is_live_data_active', False) else os.path.basename(self.path_sample.get())
+            self.spectrum_tab.update_plot(feed_name, bg_str)
+
+        # 5. Bottom UI status report override
+        if is_offline_manual or not getattr(self.bridge, 'is_connected', False):
+            self.device_info_str = f"{target_key} (Offline Preset) | "
+            if hasattr(self, 'results_panel'):
+                self.results_panel.set_report(f"{self.device_info_str}Ready.")
+
+        # 6. INSTANT ACTIVITY RECALCULATION: Update table if data already exists
+        if getattr(self, 'results_df', None) is not None and not self.results_df.empty:
+            t = self.time_var.get() if hasattr(self, 'time_var') and self.time_var.get() > 0 else 1.0
+            apply_activity(self.results_df, t, target_key)
+            if hasattr(self, 'results_panel'):
+                self.results_panel.update_peaks()
+                
+    def _run_fingerprint(self):
+        """
+        Grabs the currently loaded spectrum, generates a fingerprint vector,
+        finds matches in the library, and pushes the results to the tab.
+        """
+        # Ensure we have data loaded (using the secured buffers)
+        if not hasattr(self, 'current_energies') or getattr(self, 'current_counts', None) is None:
+            messagebox.showwarning("No Data", "Please load or stream a spectrum first.")
+            return
+
+        # Determine the source name for the plot label
+        if getattr(self, 'is_live_data_active', False):
+            source_name = "Live Feed"
+        else:
+            p_s = self.path_sample.get() if hasattr(self, 'path_sample') else ""
+            source_name = os.path.basename(p_s) if p_s and "Not Selected" not in p_s else "Unknown File"
+
+        # 1. Generate the standardized live fingerprint (pass the raw counts)
+        live_fingerprint = generate_fingerprint(
+            self.current_energies, 
+            self.current_counts, 
+            apply_snip=True 
+        )
+
+        # 2. Run the math engine to find matches
+        matches = match_against_library(live_fingerprint, self.fingerprint_library)
+
+        # 3. Switch focus to the new tab and update the view (now passing source_name)
+        self.notebook.select(self.fingerprint_tab)
+        self.fingerprint_tab.update_view(live_fingerprint, matches, source_name)
+
+    def save_new_fingerprint(self, name, metadata, array):
+        """
+        Called dynamically by FingerprintTab to permanently save a new template.
+        """
+        self.fingerprint_library[name] = {
+            'metadata': metadata,
+            'spectrum_array': array.tolist() # Convert NumPy array to JSON list
+        }
+        self.save_fingerprint_library()
+
+    def save_fingerprint_library(self):
+        """Dumps the current dictionary state to disk."""
+        try:
+            with open(self.fingerprint_file, 'w') as f:
+                json.dump(self.fingerprint_library, f, indent=4)
+        except Exception as e:
+            messagebox.showerror("Save Error", f"Failed to save fingerprint library:\n{str(e)}")
+            
+    def _open_fingerprint_manager(self):
+        FingerprintEditorDialog(self, self)
+
+    def on_closing(self):
+        if getattr(self, 'live_update_job', None):
+            self.after_cancel(self.live_update_job)
+            
+        if hasattr(self, 'map_tab') and getattr(self.map_tab, '_map_update_job', None):
+            self.after_cancel(self.map_tab._map_update_job)
+            
+        if hasattr(self, 'spectrum_tab') and getattr(self.spectrum_tab, '_smooth_update_job', None):
+            self.after_cancel(self.spectrum_tab._smooth_update_job)
+        
+        if hasattr(self, 'fingerprint_tab') and getattr(self.fingerprint_tab, '_zoom_job', None):
+            self.after_cancel(self.fingerprint_tab._zoom_job)
+            
+        if hasattr(self, 'bridge'):
+            self.bridge.disconnect()
+            
+        self._save_settings()
+        self.destroy()
+        os._exit(0)

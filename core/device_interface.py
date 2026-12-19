@@ -1,0 +1,441 @@
+# core/device_interface.py 
+import re
+import time
+import datetime
+import pandas as pd
+
+UNSUPPORTED_ZERO_MSG = (
+    "Radiacode Zero is not supported at the moment.\n\n"
+    "Its EPS100 plastic scintillator is designed for high-range dosimetry "
+    "rather than gamma spectroscopy. ^_^)/"
+)
+
+def is_radiacode_zero(text: str) -> bool:
+    """Matches Radiacode Zero names/serials ('Zero' or internal model prefix 'RC-410')."""
+    if not text:
+        return False
+    return bool(re.search(r"\bzero\b|\b(?:rc|radiacode)[\s\-_]*410\b", str(text), re.IGNORECASE))
+
+def _install_databuf_patch():
+    """Patches radiacode 0.4.0's 1-byte RealTimeData mismatch (<ffHHHB -> <ffHHHH) safely for RC-110 and PyInstaller."""
+    try:
+        import radiacode.radiacode as rc_mod
+        import radiacode.decoders.databuf as db_mod
+
+        orig_decode = db_mod.decode_VS_DATA_BUF
+        if getattr(orig_decode, '_gammaspec_patched', False):
+            return
+
+        def _decode_rc110(br, base_time, ignore_errors=True):
+            ret = []
+            next_seq = None
+            while br.size() >= 7:
+                seq, eid, gid, ts_offset = br.unpack('<BBBi')
+                dt = base_time + datetime.timedelta(milliseconds=ts_offset * 10)
+                if next_seq is not None and next_seq != seq:
+                    if not ignore_errors:
+                        print(f'seq jump while processing {eid=} {gid=}, expect:{next_seq}, got:{seq} {br.size()=}')
+                    break
+
+                next_seq = (seq + 1) % 256
+                if eid == 0 and gid == 0:  # GRP_RealTimeData (16-byte payload on RC-110 / FW 4.15+)
+                    count_rate, dose_rate, count_rate_err, dose_rate_err, flags, rt_flags = br.unpack('<ffHHHH')
+                    ret.append(
+                        db_mod.RealTimeData(
+                            dt=dt,
+                            count_rate=count_rate,
+                            count_rate_err=count_rate_err / 10,
+                            dose_rate=dose_rate,
+                            dose_rate_err=dose_rate_err / 10,
+                            flags=flags,
+                            real_time_flags=rt_flags,
+                        )
+                    )
+                elif eid == 0 and gid == 1:  # GRP_RawData
+                    count_rate, dose_rate = br.unpack('<ff')
+                    ret.append(db_mod.RawData(dt=dt, count_rate=count_rate, dose_rate=dose_rate))
+                elif eid == 0 and gid == 2:  # GRP_DoseRateDB
+                    count, count_rate, dose_rate, dose_rate_err, flags = br.unpack('<IffHH')
+                    ret.append(
+                        db_mod.DoseRateDB(
+                            dt=dt,
+                            count=count,
+                            count_rate=count_rate,
+                            dose_rate=dose_rate,
+                            dose_rate_err=dose_rate_err / 10,
+                            flags=flags,
+                        )
+                    )
+                elif eid == 0 and gid == 3:  # GRP_RareData
+                    duration, dose, temperature, charge_level, flags = br.unpack('<IfHHH')
+                    ret.append(
+                        db_mod.RareData(
+                            dt=dt,
+                            duration=duration,
+                            dose=dose,
+                            temperature=(temperature - 2000) / 100,
+                            charge_level=charge_level / 100,
+                            flags=flags,
+                        )
+                    )
+                elif eid == 0 and gid == 4:  # GRP_UserData / GRP_DoseCounter
+                    try:
+                        br.unpack('<IffHH')
+                    except ValueError as e:
+                        if not ignore_errors:
+                            raise e
+                        break
+                elif eid == 0 and gid == 5:  # Schedule
+                    br.unpack('<IffHH')
+                elif eid == 0 and gid == 6:  # GRP_AccelData
+                    br.unpack('<HHH')
+                elif eid == 0 and gid == 7:  # GRP_Event
+                    event, event_param1, flags = br.unpack('<BBH')
+                    try:
+                        ev_id = db_mod.EventId(event)
+                    except ValueError:
+                        ev_id = event
+                    ret.append(
+                        db_mod.Event(
+                            dt=dt,
+                            event=ev_id,
+                            event_param1=event_param1,
+                            flags=flags,
+                        )
+                    )
+                elif eid == 0 and gid == 8:  # GRP_RawCountRate
+                    br.unpack('<fH')
+                elif eid == 0 and gid == 9:  # GRP_RawDoseRate
+                    br.unpack('<fH')
+                elif eid == 1 and gid == 1:
+                    samples_num, _ = br.unpack('<HI')
+                    br.unpack(f'<{8 * samples_num}x')
+                elif eid == 1 and gid == 2:
+                    samples_num, _ = br.unpack('<HI')
+                    br.unpack(f'<{16 * samples_num}x')
+                elif eid == 1 and gid == 3:
+                    samples_num, _ = br.unpack('<HI')
+                    br.unpack(f'<{14 * samples_num}x')
+                else:
+                    if not ignore_errors:
+                        print(f'Unknown eid:{eid} gid:{gid}')
+                    break
+            return ret
+
+        def _smart_decode(br, base_time, ignore_errors=True):
+            raw = br.data()
+            try:
+                res_patched = _decode_rc110(br, base_time, ignore_errors=ignore_errors)
+                if br.size() < 7:
+                    return res_patched
+                rem_patched = br.size()
+            except ValueError:
+                res_patched = []
+                rem_patched = len(raw)
+
+            # Fallback for older firmware / models using 15-byte RealTimeData (<ffHHHB)
+            try:
+                buf_orig = type(br)(raw)
+                res_orig = orig_decode(buf_orig, base_time, ignore_errors=ignore_errors)
+                return res_orig if buf_orig.size() < rem_patched else res_patched
+            except ValueError:
+                return res_patched
+
+        _smart_decode._gammaspec_patched = True
+        db_mod.decode_VS_DATA_BUF = _smart_decode
+        rc_mod.decode_VS_DATA_BUF = _smart_decode
+    except Exception as e:
+        print(f"Notice: Could not apply radiacode RareData patch: {e}")
+
+IMPORT_ERROR_MSG = ""
+VSFR = None
+try:
+    from radiacode import RadiaCode
+    try:
+        from radiacode.types import VSFR
+    except ImportError:
+        from radiacode.radiacode import VSFR
+    HAS_RADIACODE = True  
+    
+except Exception as e:
+    HAS_RADIACODE = False
+    IMPORT_ERROR_MSG = f"{type(e).__name__}: {str(e)}"
+    
+if HAS_RADIACODE:
+    _install_databuf_patch()
+
+class DetectorBridge:
+    def __init__(self):
+        self.device = None
+        self.is_connected = False
+        self.connection_type = None
+        self._last_temp_poll = 0.0
+        self._telemetry_fail_count = 0
+        self._telemetry_cache = {
+            'temperature': None,
+            'battery': None,
+            'accumulated_dose': None,
+            'dose_duration': None,
+        }
+
+    def _release_usb_resources(self):
+        """Deep kernel release of USB endpoints to prevent WinUSB [Errno 13] Access Denied locks."""
+        if self.device is not None:
+            try:
+                import usb.util
+                conn = getattr(self.device, '_connection', self.device)
+                dev = getattr(conn, '_dev', getattr(self.device, '_dev', None))
+                if dev is not None:
+                    usb.util.dispose_resources(dev)
+            except Exception:
+                pass
+        self.device = None
+        self.is_connected = False
+
+    def connect_usb(self):
+        """Attempts to connect to the Radiacode via USB."""
+        self.disconnect()
+        if not HAS_RADIACODE:
+            return False, f"The 'radiacode' library failed to load.\n\nInternal Error: {IMPORT_ERROR_MSG}\n\nMake sure you are launching the app from the '(gammaspec)' terminal!"
+
+        time.sleep(0.2)  # Give WinUSB kernel sub-system 200ms to settle bus state
+
+        try:
+            self.device = RadiaCode()
+            self.is_connected = True
+            self.connection_type = "USB"
+            if self._is_connected_device_zero():
+                self.disconnect()
+                return False, UNSUPPORTED_ZERO_MSG
+            self._prime_telemetry_cache()
+            return True, "USB Connection Successful"
+        except Exception as e:
+            self.disconnect()
+            if "No backend available" in str(e) or "find" in str(e).lower() or "NoneType" in str(e) or "access denied" in str(e).lower():
+                return False, f"USB Driver / Permission Error: {str(e)}\n\n1. Close any official Radiacode software in the Windows System Tray by the clock.\n2. Verify WinUSB driver in Zadig."
+            return False, str(e)
+
+    def connect_bluetooth(self, mac_address):
+        """Attempts to connect via Bluetooth using the device MAC address."""
+        self.disconnect()
+        if not HAS_RADIACODE:
+            return False, f"The 'radiacode' library failed to load.\n\nInternal Error: {IMPORT_ERROR_MSG}"
+
+        time.sleep(0.2)
+
+        try:
+            self.device = RadiaCode(bluetooth_mac=mac_address)
+            self.is_connected = True
+            self.connection_type = "Bluetooth"
+            if self._is_connected_device_zero():
+                self.disconnect()
+                return False, UNSUPPORTED_ZERO_MSG
+            self._prime_telemetry_cache()
+            return True, "Bluetooth connection successful"
+        except Exception as e:
+            self.disconnect()
+            return False, str(e)
+
+    def disconnect(self):
+        """Cleanly closes either a BLE GATT session or a USB connection."""
+        self.is_connected = False
+        if self.device is not None:
+            try:
+                self.device.close()
+            except Exception:
+                pass
+            self._release_usb_resources()
+            
+        self.device = None
+        self.connection_type = None
+        self._last_temp_poll = 0.0
+        self._telemetry_fail_count = 0
+        for k in self._telemetry_cache:
+            self._telemetry_cache[k] = None
+            
+    def get_device_info(self):
+        """Fetches the hardware serial number and firmware version."""
+        if not self.is_connected or self.device is None:
+            return ""
+        try:
+            fw = self.device.fw_version()
+            hw = self.device.hw_serial_number()
+
+            app_fw = fw[-1] if isinstance(fw, (list, tuple)) and fw and isinstance(fw[0], (list, tuple)) else fw
+            if isinstance(app_fw, (list, tuple)) and len(app_fw) >= 2:
+                fw_str = f"{app_fw[0]}.{app_fw[1]}"
+            else:
+                fw_str = str(app_fw)
+
+            hw_str = hw[0] if isinstance(hw, (list, tuple)) else str(hw)
+
+            return f"FW: {fw_str} | HW S/N: {hw_str}"
+        except Exception as e:
+            print(f"Device Info Error: {e}")
+            return ""
+
+    def read_calibration(self):
+        """Reads the quadratic energy calibration constants from the detector."""
+        if not self.is_connected or self.device is None: return None
+        try:
+            cal = self.device.energy_calib()
+            if len(cal) >= 3:
+                return {'c': float(cal[0]), 'b': float(cal[1]), 'a': float(cal[2])}
+            return None
+        except Exception as e:
+            print(f"Calibration Read Error: {e}")
+            return None
+
+    def write_calibration(self, a, b, c):
+        """Writes the quadratic energy calibration constants to the detector."""
+        if not self.is_connected or self.device is None: 
+            return False, "Detector not connected."
+        try:
+            self.device.set_energy_calib([float(c), float(b), float(a)])
+            return True, "Calibration successfully written to detector memory."
+        except Exception as e:
+            return False, f"Failed to write calibration: {str(e)}"
+
+    def fetch_live_spectrum(self):
+        """Fetches the accumulated spectrum currently active on the device."""
+        if not self.is_connected or self.device is None: 
+            return None, 0.0
+        
+        try:
+            raw_spec = self.device.spectrum()
+            raw_spectrum = raw_spec.counts
+            duration = raw_spec.duration.total_seconds() if hasattr(raw_spec, 'duration') else 0.0
+            
+            if not raw_spectrum: return None, 0.0
+            
+            df = pd.DataFrame({
+                'channel': range(len(raw_spectrum)),
+                'energy': [0.0] * len(raw_spectrum), 
+                'count': raw_spectrum
+            })
+            return df, duration
+        except Exception as e:
+            print(f"Spectrum Fetch Error: {e}")
+            # Breaks
+            self.disconnect()
+            return None, 0.0
+        
+    def _prime_telemetry_cache(self):
+        """Drains initial DATA_BUF on connect so connect-time RareData is cached before wrap-around."""
+        if not self.is_connected or self.device is None:
+            return
+        try:
+            data = self.device.data_buf()
+            if data:
+                for item in data:
+                    if type(item).__name__ == 'RareData':
+                        self._telemetry_cache['battery'] = float(item.charge_level)
+                        self._telemetry_cache['temperature'] = float(item.temperature)
+                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0
+                        self._telemetry_cache['dose_duration'] = int(item.duration)
+        except Exception as e:
+            print(f"Initial Telemetry Prime Notice: {e}")    
+
+    def read_temperature(self):
+        """Reads the onboard AS6212-AWLT temperature sensor via VSFR.TEMP_degC."""
+        if not self.is_connected or self.device is None or VSFR is None:
+            return None
+        try:
+            temp = float(self.device._batch_read_vsfrs([VSFR.TEMP_degC])[0])
+            self._telemetry_cache['temperature'] = temp
+            self._last_temp_poll = time.monotonic()
+            return temp
+        except Exception as e:
+            print(f"Temperature Read Error: {e}")
+            return None
+
+    def fetch_live_telemetry(self):
+        """Fetches CPS, dose rate, periodic temperature (10 s), and cached RareData."""
+        if not self.is_connected or self.device is None:
+            return None
+        try:
+            cps, dose = None, None
+            data = self.device.data_buf()
+            if data:
+                for item in data:
+                    if hasattr(item, 'count_rate'):
+                        cps = float(item.count_rate)
+                    if hasattr(item, 'dose_rate'):
+                        dose = float(item.dose_rate) * 10000.0  # R/h -> uSv/h
+
+                    if type(item).__name__ == 'RareData':
+                        self._telemetry_cache['battery'] = float(item.charge_level)
+                        self._telemetry_cache['temperature'] = float(item.temperature)
+                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
+                        self._telemetry_cache['dose_duration'] = int(item.duration)
+
+            if self._last_temp_poll == 0.0 or (time.monotonic() - self._last_temp_poll) >= 10.0:
+                self.read_temperature()
+
+            self._telemetry_fail_count = 0
+
+            # Skip emitting a tick if data_buf() carried no rate packet, preventing false 0.0 drops
+            if cps is None and dose is None:
+                return None
+
+            return {
+                'cps': cps if cps is not None else 0.0,
+                'dose_rate': dose if dose is not None else 0.0,
+                **self._telemetry_cache,
+            }
+        except Exception as e:
+            self._telemetry_fail_count += 1
+            if "16 bytes required" not in str(e):
+                print(f"Telemetry Fetch Error ({self._telemetry_fail_count}/3): {e}")
+            if self._telemetry_fail_count >= 3:
+                self.disconnect()
+            return None
+            
+    def reset_spectrum(self):
+        """Commands the physical detector to wipe its active spectrum memory."""
+        if not self.is_connected or self.device is None: 
+            return False
+        try:
+            self.device.spectrum_reset()
+            return True
+        except Exception as e:
+            print(f"Spectrum Reset Error: {e}")
+            return False
+            
+    def set_device_settings(self, sound_on=None, vibro_on=None):
+        if not self.is_connected or self.device is None: 
+            return
+        try:
+            if sound_on is not None: self.device.set_sound_ctrl(sound_on)
+            if vibro_on is not None: self.device.set_vibro_ctrl(vibro_on)
+        except Exception: pass
+    
+    def _is_connected_device_zero(self) -> bool:
+        """Inspects device serial number, configuration, and USB strings for Radiacode Zero."""
+        if self.device is None:
+            return False
+
+        candidates = []
+        for attr in ("serial_number", "hw_serial_number", "configuration"):
+            fn = getattr(self.device, attr, None)
+            if callable(fn):
+                try:
+                    val = fn()
+                    if val is not None:
+                        candidates.append(str(val))
+                except Exception:
+                    pass
+
+        try:
+            import usb.util
+            conn = getattr(self.device, '_connection', self.device)
+            dev = getattr(conn, '_dev', getattr(self.device, '_dev', None))
+            if dev is not None:
+                for idx_attr in ("iProduct", "iSerialNumber"):
+                    idx = getattr(dev, idx_attr, 0)
+                    if idx:
+                        candidates.append(usb.util.get_string(dev, idx))
+        except Exception:
+            pass
+
+        return any(is_radiacode_zero(c) for c in candidates)
