@@ -10,39 +10,67 @@ from scipy.signal import savgol_filter
 plt.rcParams['axes.titleweight'] = 'bold'
 plt.rcParams['axes.titlesize'] = 12
 
+# Refs.: 
+# IMA master list: https://cnmnc.units.it/files/editor/IMA_Master_List_(2026-11).pdf
+# Mindat: https://www.mindat.org/minerals.php
+# Gurzhiy et al. (2019): Crystal Chemistry and Structural Complexity of Natural and Synthetic Uranyl Selenites. Crystals. 9. 639. 10.3390/cryst9120639. 
 chem_comp = [
-    r'$\mathrm{Ca[(UO_2)(PO_4)]_2\cdot 10H_2O}$',       # 0: autunite
-    r'$\mathrm{Ca(UO_2)_6 O_4(OH)_6\cdot 8H_2O}$',      # 1: becquerelite
-    r'$\mathrm{K_2[(UO_2)(VO_4)]_2\cdot 3H_2O}$',       # 2: carnotite
-    r'$\mathrm{CaTh(PO_4)_2}$',                         # 3: cheralite
-    r'$\mathrm{Cu[(UO_2)(HSiO_4)]_2\cdot 6H_2O}$',      # 4: cuprosklodowskite
-    r'$\mathrm{Ba(UO_2)_3(SeO_3)_2O_2\cdot 3H_2O}$',    # 5: guilleminite
-    r'$\mathrm{Ca_2(UO_2)(CO_3)_3\cdot 11H_2O}$',       # 6: liebigite
-    r'$\mathrm{Mg[(UO_2)(HSiO_4)]_2\cdot 5H_2O}$',      # 7: sklodowskite
-    r'$\mathrm{ThO_2}$',                                # 8: thorianite
-    r'$\mathrm{Cu[(UO_2)(PO_4)]_2\cdot 8H_2O}$',        # 9: torbernite
-    r'$\mathrm{UO_2}$',                                 # 10: uraninite
-    r'$\mathrm{Ca[(UO_2)(SiO_3OH)]_2\cdot 5H_2O}$',     # 11: uranophane
-    r'$\mathrm{(Th,U)SiO_4}$',                          # 12: thorite
-    r'$\mathrm{Cu[(UO_2)(AsO_4)]_2\cdot 10H_2O}$'       # 13: zeunerite
+    r'$\mathrm{Ca(UO_2)_2(PO_4)_2\cdot 11H_2O}$',              # 0: autunite
+    r'$\mathrm{Mg_2(UO_2)(CO_3)_3\cdot 18H_2O}$',              # 1: bayleyite
+    r'$\mathrm{Ca(UO_2)_6O_4(OH)_6\cdot 8H_2O}$',              # 2: becquerelite
+    r'$\mathrm{K_2(UO_2)_2(VO_4)_2\cdot 3H_2O}$',              # 3: carnotite
+    r'$\mathrm{CaTh(PO_4)_2}$',                                # 4: cheralite (IMA: (Ca0.5Th0.5)(PO4))
+    r'$\mathrm{U(SiO_4)\cdot nH_2O}$',                         # 5: coffinite
+    r'$\mathrm{Cu(UO_2)_2(SiO_3OH)_2\cdot 6H_2O}$',            # 6: cuprosklodowskite
+    r'$\mathrm{(Y,Ca,Ce,U,Th)(Nb,Ta,Ti)_2O_6}$',               # 7: euxenite-(Y) (ideal IMA: Y(NbTi)O6)
+    r'$\mathrm{Ba(UO_2)_3(SeO_3)_2O_2\cdot 4H_2O}$',           # 8: guilleminite (IMA: (H2O)3·H2O)
+    r'$\mathrm{Ca_2(UO_2)(CO_3)_3\cdot 11H_2O}$',              # 9: liebigite
+    r'$\mathrm{Th(MoO_4)_2\cdot H_2O}$',                       # 10: nuragheite
+    r'$\mathrm{Na_2(UO_2)(SO_4)_2\cdot 3H_2O}$',               # 11: oppenheimerite
+    r'$\mathrm{NaCa_3(UO_2)(SO_4)(CO_3)_3F\cdot 10H_2O}$',     # 12: schröckingerite
+    r'$\mathrm{Mg(UO_2)_2(SiO_3OH)_2\cdot 6H_2O}$',            # 13: sklodowskite
+    r'$\mathrm{ThO_2}$',                                       # 14: thorianite
+    r'$\mathrm{Cu(UO_2)_2(PO_4)_2\cdot 12H_2O}$',              # 15: torbernite
+    r'$\mathrm{Cu(UO_2)_2(PO_4)_2\cdot 8H_2O}$',               # 16: metatorbernite
+    r'$\mathrm{UO_2}$',                                        # 17: uraninite
+    r'$\mathrm{Ca(UO_2)_2(SiO_3OH)_2\cdot 5H_2O}$',            # 18: uranophane
+    r'$\mathrm{(UO_2)_6(SO_4)O_2(OH)_6\cdot 14H_2O}$',         # 19: uranopilite
+    r'$\mathrm{(Th,U)SiO_4}$',                                 # 20: uranothorite (variety of thorite)
+    r'$\mathrm{Th(SiO_4)}$',                                   # 21: thorite
+    r'$\mathrm{Ca(UO_2)(CO_3)_2\cdot 5H_2O}$',                 # 22: zellerite
+    r'$\mathrm{Cu(UO_2)_2(AsO_4)_2\cdot 12H_2O}$',             # 23: zeunerite
+    r'$\mathrm{K_2[(UO_2)_4(SO_4)_2O_2(OH)_2]\cdot 4H_2O}$'    # 24: zippeite
 ]
 
 def get_chem_suffix(filename):
     fn_lower = filename.lower()
     if "autunite" in fn_lower: return f" ({chem_comp[0]})"
-    elif "becquerelite" in fn_lower: return f" ({chem_comp[1]})"
-    elif "carnotite" in fn_lower: return f" ({chem_comp[2]})"
-    elif "cheralite" in fn_lower: return f" ({chem_comp[3]})"
-    elif "cuprosklodowskite" in fn_lower: return f" ({chem_comp[4]})"
-    elif "guilleminite" in fn_lower: return f" ({chem_comp[5]})"
-    elif "liebigite" in fn_lower: return f" ({chem_comp[6]})"
-    elif "sklodowskite" in fn_lower: return f" ({chem_comp[7]})"
-    elif "thorianite" in fn_lower: return f" ({chem_comp[8]})"
-    elif "torbernite" in fn_lower: return f" ({chem_comp[9]})"
-    elif "uraninite" in fn_lower: return f" ({chem_comp[10]})"
-    elif "uranophane" in fn_lower: return f" ({chem_comp[11]})"
-    elif "thorite" in fn_lower: return f" ({chem_comp[12]})"
-    elif "zeunerite" in fn_lower: return f" ({chem_comp[13]})"
+    elif "bayleyite" in fn_lower: return f" ({chem_comp[1]})"
+    elif "becquerelite" in fn_lower: return f" ({chem_comp[2]})"
+    elif "carnotite" in fn_lower: return f" ({chem_comp[3]})"
+    elif "cheralite" in fn_lower: return f" ({chem_comp[4]})"
+    elif "coffinite" in fn_lower: return f" ({chem_comp[5]})"
+    elif "cuprosklodowskite" in fn_lower: return f" ({chem_comp[6]})"
+    elif "euxenite" in fn_lower: return f" ({chem_comp[7]})"
+    elif "guilleminite" in fn_lower: return f" ({chem_comp[8]})"
+    elif "liebigite" in fn_lower: return f" ({chem_comp[9]})"
+    elif "nuragheite" in fn_lower: return f" ({chem_comp[10]})"
+    elif "oppenheimerite" in fn_lower: return f" ({chem_comp[11]})"
+    elif any(k in fn_lower for k in ("schröckingerite", "schrockingerite", "schroeckingerite")):
+        return f" ({chem_comp[12]})"
+    elif "sklodowskite" in fn_lower: return f" ({chem_comp[13]})"
+    elif "thorianite" in fn_lower: return f" ({chem_comp[14]})"
+    elif "torbernite-meta" in fn_lower or "metatorbernite" in fn_lower:
+        return f" ({chem_comp[16]})"
+    elif "torbernite" in fn_lower: return f" ({chem_comp[15]})"
+    elif "uraninite" in fn_lower: return f" ({chem_comp[17]})"
+    elif "uranophane" in fn_lower: return f" ({chem_comp[18]})"
+    elif "uranopilite" in fn_lower: return f" ({chem_comp[19]})"
+    elif "uranothorite" in fn_lower: return f" ({chem_comp[20]})"
+    elif "thorite" in fn_lower: return f" ({chem_comp[21]})"
+    elif "zellerite" in fn_lower: return f" ({chem_comp[22]})"
+    elif "zeunerite" in fn_lower: return f" ({chem_comp[23]})"
+    elif "zippeite" in fn_lower: return f" ({chem_comp[24]})"
     return ""
 
 class SpectrumTab(ttk.Frame):
