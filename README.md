@@ -12,12 +12,12 @@
 
 ## Features
 
-- **Interactive Spectrum Analysis:** Two-pass dynamic Savitzky-Golay smoothing, energy-dependent log-linear SNIP continuum stripping, Currie detection-limit filtering, bounded Gaussian photopeak deconvolution (*Simple* and *Complex* models), apparent activity estimation, and physics-weighted Bayesian U/Th decay-chain classification.
-- **Dual-Channel Hardware Acquisition:** Real-time spectrum and telemetry streaming over both **USB** (`pyusb`) and cross-platform **Bluetooth LE** (`bleak` via `radiacode >= 0.4.0`), including firmware-aware `RareData` decoding for RC-110 / FW 4.15+ battery and accumulated dose packets.
-- **Live Telemetry Dashboard:** Five synchronized time-series plots tracking effective dose rate, count rate (with configurable rolling moving averages), integrated session dose, detector temperature, and battery level, with CSV/TXT export.
+- **Interactive Spectrum Analysis:** Two-pass dynamic Savitzky-Golay smoothing, energy-dependent log-linear SNIP continuum stripping, Currie detection-limit filtering, bounded Gaussian photopeak deconvolution (*Simple* and *Complex* models), geometry-neutral activity estimation, and weighted Bayesian U/Th decay-chain classification.
+- **Dual-Channel Hardware Acquisition:** Real-time spectrum and telemetry streaming over both **USB** (`pyusb`) and **Bluetooth LE** (`bleak` via `radiacode >= 0.4.0`), including firmware-aware `RareData` decoding for RC-110 / FW 4.15+ battery and accumulated dose packets.
+- **Live Telemetry Dashboard:** Five synchronized time-series plots tracking effective dose rate, count rate (with configurable rolling moving averages), integrated session dose, detector temperature, and battery level, with export options.
 - **Energy Calibration Workbench:** Automated and manual anchor-point polynomial fitting (1st–4th degree), residual diagnostics bounded by $\pm 1$ channel-width envelopes, verification test points, and direct read/write of quadratic calibration constants to detector memory.
-- **Spectrum Fingerprinting:** SNIP-stripped, L2-normalized template matching on a universal 1 keV energy grid (0–2999 keV) using Cosine Similarity, Pearson Correlation ($r$), and MSE, backed by a local JSON library (`data/fingerprints.json`).
-- **Geospatial Survey Mapping:** Interactive visualization of `.rctrk` radiological tracks over OpenStreetMap, Esri World Imagery, and OpenTopoMap layers with dynamic colorbars, proximity snapping, and automated multi-day track statistics.
+- **Spectrum Fingerprinting:** SNIP-stripped, L2-normalized template matching on a universal 1 keV energy grid (0–2999 keV) using cosine similarity, Pearson correlation, and MSE, backed by a local JSON library (`data/fingerprints.json`).
+- **Geospatial Survey Mapping:** Interactive visualization of `.rctrk` radiological tracks over OpenStreetMap, Esri World Imagery, and OpenTopoMap layers with dynamic colorbars, proximity snapping, and automated track statistics.
 - **Multi-Library Nuclear Data & UI Themes:** Ships pre-built with **ENDF/B-VII.1**, **JEFF-3.3**, **JEFF-4.0**, and **JENDL-5** in `nuclear_libraries.json`, an ENDF-6 archive parser (`inventory/universal_parser.py`), and five selectable UI themes (*Bright*, *Dark*, *Ocean*, *Midnight*, *Forest*).
 
 > **Supported Hardware:** Radiacode 102, 103, 103G, and 110. *(Radiacode Zero is not supported, as its EPS100 plastic scintillator is designed for dosimetry rather than gamma spectrometry.)*
