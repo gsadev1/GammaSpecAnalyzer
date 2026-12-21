@@ -984,6 +984,7 @@ class GammaSpecApp(tk.Tk):
                         self.spectrum_tab.smooth_var.set(d['smooth_val'])
                         self.spectrum_tab.smooth_val_label.config(text=str(int(d['smooth_val'])))
                     if 'xscale_var' in d: self.spectrum_tab.xscale_var.set(d['xscale_var'])
+                    if 'show_cursor' in d: self.spectrum_tab.show_cursor_var.set(d['show_cursor'])
                     if 'physics_model' in d: self.model_var.set(d['physics_model'])
                     if 'include_xrays' in d: self.include_xrays_var.set(d['include_xrays'])
                     ov_grp = d.get('overlay_group', "None")
@@ -1005,6 +1006,7 @@ class GammaSpecApp(tk.Tk):
             'cal_pts_color': self.cal_tab.cal_pts_color_var.get(), 'cal_cw_color': self.cal_tab.cal_cw_color_var.get(),
             'smooth_val': self.spectrum_tab.smooth_var.get(), 'overlay_group': self.spectrum_tab.overlay_group_var.get(),
             'xscale_var': self.spectrum_tab.xscale_var.get(),
+            'show_cursor': self.spectrum_tab.show_cursor_var.get(),
             'physics_model': self.model_var.get(),
             'include_xrays': self.include_xrays_var.get(),
             'map_size': self.map_tab.map_size_var.get(),

@@ -77,15 +77,35 @@ class SpectrumTab(ttk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent, padding=5)
         self.controller = controller
-        
+
         self._smooth_update_job = None
+        self._zoom_job = None
+        self._xlim_cb_id = None
+        self._ylim_cb_id = None
         self.peak_artists, self.highlight_artists = [], []
-        
+
+        # Interactive cursor state
+        self._cursor_x = None
+        self._cursor_y = None
+        self._cursor_is_energy = True
+        self._cursor_is_log = True
+        self._cursor_is_norm = False
+        self._cursor_is_smoothed = False
+        self._cursor_bg = None
+        self._cursor_vline = None
+        self._cursor_hline = None
+        self._cursor_marker = None
+        self._cursor_annot = None
+        self._cursor_snap_px = None
+
         self._create_layout()
-        self.zoom_cb_id = self.ax.callbacks.connect('xlim_changed', self.on_zoom_pan)
+        self._connect_zoom_callbacks()
+        self.canvas.mpl_connect('draw_event', self._on_canvas_draw)
+        self.canvas.mpl_connect('motion_notify_event', self._on_mouse_move)
+        self.canvas.mpl_connect('axes_leave_event', self._on_mouse_leave)
 
     def _create_layout(self):
-        self.fig, self.ax = plt.subplots(figsize=(10, 6))
+        self.fig, self.ax = plt.subplots(figsize=(10, 6), constrained_layout=True)
         self.canvas = FigureCanvasTkAgg(self.fig, master=self)
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
@@ -138,6 +158,9 @@ class SpectrumTab(ttk.Frame):
         self.fill_alpha_var = tk.DoubleVar(value=0.3)
         ttk.Scale(row2, from_=0.1, to=1.0, variable=self.fill_alpha_var, command=self.on_fill_alpha_changed, length=160).pack(side=tk.LEFT, padx=5)
 
+        self.show_cursor_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(row2, text="Show cursor", variable=self.show_cursor_var, command=self._on_cursor_toggle).pack(side=tk.LEFT, padx=(15, 5))
+
         row3 = ttk.Frame(tray_frame)
         row3.pack(fill=tk.X, pady=2)
 
@@ -185,12 +208,16 @@ class SpectrumTab(ttk.Frame):
             
     def on_fill_alpha_changed(self, event=None):
         if self.controller.df_sample is not None and self.fill_peaks_var.get():
-            self.ax.callbacks.disconnect(self.zoom_cb_id)
+            self._disconnect_zoom_callbacks()
             self.draw_peak_annotations(expand_y=False)
             self.canvas.draw_idle()
-            self.zoom_cb_id = self.ax.callbacks.connect('xlim_changed', self.on_zoom_pan)
+            self._connect_zoom_callbacks()
 
     def update_plot(self, sample_name, bg_name):
+        if self._zoom_job is not None:
+            self.after_cancel(self._zoom_job)
+            self._zoom_job = None
+        self._disconnect_zoom_callbacks()
         self.ax.clear()
         tc = self.controller.theme_colors
         fig_bg = tc['card']
@@ -205,6 +232,8 @@ class SpectrumTab(ttk.Frame):
         self.ax.yaxis.label.set_color(text_fg)
 
         if self.controller.df_sample is None:
+            self._cursor_x = None
+            self._cursor_y = None
             self.canvas.draw()
             return
 
@@ -293,23 +322,54 @@ class SpectrumTab(ttk.Frame):
         canonical_title = self.controller._generate_master_plot_title()
         self.ax.set_title(canonical_title, fontsize=12, fontweight='bold', pad=10, color=text_fg)
         
-        self.ax.callbacks.disconnect(self.zoom_cb_id)
         self.draw_peak_annotations(expand_y=True)
-        self.zoom_cb_id = self.ax.callbacks.connect('xlim_changed', self.on_zoom_pan)
         leg = self.ax.legend(loc='upper right', fontsize=10, facecolor=fig_bg, edgecolor=text_fg)
         if leg:
             for text in leg.get_texts(): text.set_color(text_fg)
+            
+        # Cache plotted bin centers/heights and build cursor artists
+        self._cursor_x = np.asarray(x_data, dtype=float)
+        self._cursor_y = np.asarray(y_sample, dtype=float)
+        self._cursor_is_energy = is_energy
+        self._cursor_is_log = (self.yscale_var.get() == "Logarithmic")
+        self._cursor_is_norm = bool(self.norm_y_var.get())
+        self._cursor_is_smoothed = (smooth_val > 0 and win >= 3)
+        self._init_cursor_artists()
                 
-        self.fig.tight_layout()
         self.canvas.draw()
         if hasattr(self, 'toolbar'):
             self.toolbar.update()
             self.toolbar.push_current()
+        self._connect_zoom_callbacks()
+
+    def _connect_zoom_callbacks(self):
+        self._disconnect_zoom_callbacks()
+        self._xlim_cb_id = self.ax.callbacks.connect('xlim_changed', self.on_zoom_pan)
+        self._ylim_cb_id = self.ax.callbacks.connect('ylim_changed', self.on_zoom_pan)
+
+    def _disconnect_zoom_callbacks(self):
+        for attr in ('_xlim_cb_id', '_ylim_cb_id'):
+            cb_id = getattr(self, attr, None)
+            if cb_id is not None:
+                try:
+                    self.ax.callbacks.disconnect(cb_id)
+                except Exception:
+                    pass
+                setattr(self, attr, None)
 
     def on_zoom_pan(self, event_ax):
         if self.controller.df_sample is None:
             return
-        self.ax.callbacks.disconnect(self.zoom_cb_id)
+        self._hide_cursor()
+        if self._zoom_job is not None:
+            self.after_cancel(self._zoom_job)
+        self._zoom_job = self.after(30, self._finish_zoom_pan)
+
+    def _finish_zoom_pan(self):
+        self._zoom_job = None
+        if self.controller.df_sample is None:
+            return
+        self._disconnect_zoom_callbacks()
         self.draw_peak_annotations(expand_y=False)
 
         tree = self.controller.results_panel.tree
@@ -322,7 +382,7 @@ class SpectrumTab(ttk.Frame):
                 pass
 
         self.canvas.draw_idle()
-        self.zoom_cb_id = self.ax.callbacks.connect('xlim_changed', self.on_zoom_pan)
+        self._connect_zoom_callbacks()
 
     def draw_peak_annotations(self, expand_y=False):
         for a in self.peak_artists + self.highlight_artists:
@@ -359,7 +419,13 @@ class SpectrumTab(ttk.Frame):
 
         xmin, xmax = self.ax.get_xlim()
         ymin, ymax = self.ax.get_ylim()
-        x_buffer = (xmax - xmin) * 0.04
+        x_span = max(xmax - xmin, 1e-9)
+        px_per_pt = self.fig.dpi / 72.0
+        ax_w_px = float(self.ax.bbox.width)
+        if ax_w_px < 100.0:
+            ax_w_px = max(float(self.canvas.get_tk_widget().winfo_width()) * 0.85, 600.0)
+        edge_pad = (6.0 * px_per_pt / ax_w_px) * x_span
+
         y_step_factor = 1.8 if self.yscale_var.get() == "Logarithmic" else 1.0
         y_linear_step = (ymax - ymin) * 0.1
         
@@ -383,7 +449,8 @@ class SpectrumTab(ttk.Frame):
                 x_pos = get_x(e)
                 if xmin <= x_pos <= xmax:
                     self.peak_artists.append(self.ax.axvline(x=x_pos, color=line_color, linestyle=':', linewidth=1.2, alpha=0.5, zorder=0.7))
-                    self.peak_artists.append(self.ax.text(x_pos, ymax * 0.98, f"{row['Isotope']}", fontsize=7, fontweight='bold', ha='center', va='top', bbox=dict(facecolor=bg_box, alpha=0.6, edgecolor='none', pad=0.1), color=line_color, zorder=0.8))
+                    ov_ha = 'left' if x_pos < xmin + x_span * 0.03 else ('right' if x_pos > xmax - x_span * 0.03 else 'center')
+                    self.peak_artists.append(self.ax.text(x_pos, ymax * 0.98, f"{row['Isotope']}", fontsize=7, fontweight='bold', ha=ov_ha, va='top', bbox=dict(facecolor=bg_box, alpha=0.6, edgecolor='none', pad=0.1), color=line_color, zorder=0.8, in_layout=False, clip_on=True))
 
         visible_peaks = df_res[(df_res['Measured_E'].apply(get_x) >= xmin) & (df_res['Measured_E'].apply(get_x) <= xmax)]
         
@@ -453,23 +520,54 @@ class SpectrumTab(ttk.Frame):
                     line_art, = self.ax.plot(x_slice[mask], gauss_curve, color=cmap_fill(c_idx % 10), linewidth=1.5, zorder=1.6)
                     self.peak_artists.append(line_art)
 
+        box_pad_x = (2.5 * px_per_pt / ax_w_px) * x_span
+
         for _, row in visible_peaks.iterrows():
             e = row['Measured_E']
             if e >= energies[-1]: continue
             idx = np.abs(energies - e).argmin()
             x_pos = get_x(e)
-            
-            current_y = max(y_sample[idx], 10.0 * norm_factor if not self.norm_y_var.get() else (10.0 / raw_max))
+
+            label_text = f"{row['Isotope']}\n{e:.1f} keV"
+            max_chars = max(len(line) for line in label_text.splitlines())
+            box_w = ((max_chars * 5.2 + 12.0) * px_per_pt / ax_w_px) * x_span
+            half_w = box_w * 0.5
+
+            # Keep dotted leader strictly vertical at x_pos; shift only label alignment near borders
+            if x_pos - half_w < xmin + edge_pad:
+                ha = 'left'
+                text_x = max(x_pos, xmin + box_pad_x)
+                label_left = text_x
+                label_right = text_x + box_w
+            elif x_pos + half_w > xmax - edge_pad:
+                ha = 'right'
+                text_x = min(x_pos, xmax - box_pad_x)
+                label_left = text_x - box_w
+                label_right = text_x
+            else:
+                ha = 'center'
+                text_x = x_pos
+                label_left = text_x - half_w
+                label_right = text_x + half_w
+
+            # Clear both this peak and any taller neighboring peak underneath the label box
+            span_mask = (x_data_plot >= label_left) & (x_data_plot <= label_right)
+            peak_floor = float(y_sample[idx])
+            if np.any(span_mask):
+                peak_floor = max(peak_floor, float(np.max(y_sample[span_mask])))
+
+            min_floor = 10.0 * norm_factor if not self.norm_y_var.get() else (10.0 / raw_max)
+            current_y = max(peak_floor, min_floor)
             current_y = current_y * 2.0 if self.yscale_var.get() == "Logarithmic" else current_y + (ymax - ymin) * 0.08
-            
+
             overlap = True
             attempts = 0
-            while overlap and attempts < 10:
+            while overlap and attempts < 15:
                 overlap = False
                 for (px_min, px_max, py) in placed_labels:
-                    if (x_pos > px_min) and (x_pos < px_max):
+                    if (label_right > px_min) and (label_left < px_max):
                         if self.yscale_var.get() == "Logarithmic":
-                            if abs(np.log10(current_y) - np.log10(py)) < 0.2:
+                            if abs(np.log10(max(current_y, 1e-12)) - np.log10(max(py, 1e-12))) < 0.25:
                                 current_y *= y_step_factor
                                 overlap = True; break
                         else:
@@ -477,16 +575,24 @@ class SpectrumTab(ttk.Frame):
                                 current_y += y_linear_step
                                 overlap = True; break
                 attempts += 1
-                
+
             if not expand_y:
                 if self.yscale_var.get() == "Logarithmic":
-                    if current_y > ymax * 0.8: current_y = ymax * 0.8
+                    if current_y > ymax * 0.5: current_y = ymax * 0.5
                 else:
-                    if current_y > ymax - (ymax - ymin) * 0.05: current_y = ymax - (ymax - ymin) * 0.05
-            
-            placed_labels.append((x_pos - x_buffer, x_pos + x_buffer, current_y))
-            self.peak_artists.append(self.ax.vlines(x_pos, ymin=y_sample[idx], ymax=current_y, color='red', linestyle=':', lw=0.8, alpha=0.85, zorder=2.5))
-            self.peak_artists.append(self.ax.text(x_pos, current_y, f"{row['Isotope']}\n{e:.1f} keV", fontsize=8, fontweight='bold', ha='center', va='bottom', bbox=dict(facecolor=bg_box, alpha=0.85, edgecolor='red', boxstyle='round,pad=0.2', lw=0.5), color=text_fg, zorder=3.0))
+                    if current_y > ymax - (ymax - ymin) * 0.08: current_y = ymax - (ymax - ymin) * 0.08
+
+            placed_labels.append((label_left, label_right, current_y))
+            self.peak_artists.append(self.ax.vlines(
+                x_pos, ymin=y_sample[idx], ymax=current_y,
+                color='red', linestyle=':', lw=0.8, alpha=0.85, zorder=2.5
+            ))
+            self.peak_artists.append(self.ax.text(
+                text_x, current_y, label_text,
+                fontsize=8, fontweight='bold', ha=ha, va='bottom',
+                bbox=dict(facecolor=bg_box, alpha=0.85, edgecolor='red', boxstyle='round,pad=0.2', lw=0.5),
+                color=text_fg, zorder=3.0, in_layout=False, clip_on=True
+            ))
 
         if expand_y and placed_labels:
             max_label_y = max(label[2] for label in placed_labels)
@@ -529,3 +635,178 @@ class SpectrumTab(ttk.Frame):
             self.ax.set_facecolor(ax_bg)
             self.ax.tick_params(colors=text_fg, which='both')
             self.canvas.draw()
+            
+    def _init_cursor_artists(self):
+        """Creates theme-aware animated dotted crosshairs, bin-center dot, and readout box."""
+        tc = self.controller.theme_colors
+        text_fg = tc['fg']
+        bg_box = tc['card']
+        spec_color = self.spec_color_var.get()
+
+        self._cursor_vline, = self.ax.plot(
+            [], [], linestyle=':', linewidth=1.0, color=text_fg,
+            alpha=0.85, zorder=9, visible=False, animated=True, in_layout=False
+        )
+        self._cursor_hline, = self.ax.plot(
+            [], [], linestyle=':', linewidth=1.0, color=text_fg,
+            alpha=0.85, zorder=9, visible=False, animated=True, in_layout=False
+        )
+        self._cursor_marker, = self.ax.plot(
+            [], [], marker='o', markersize=4.5, linestyle='none',
+            color=spec_color, markeredgecolor=text_fg, markeredgewidth=0.7,
+            zorder=9.5, visible=False, animated=True, in_layout=False
+        )
+        self._cursor_annot = self.ax.annotate(
+            "",
+            xy=(0, 0),
+            xytext=(12, 12),
+            textcoords="offset points",
+            fontsize=8,
+            color=text_fg,
+            bbox=dict(
+                boxstyle="round,pad=0.3",
+                facecolor=bg_box,
+                edgecolor=text_fg,
+                alpha=0.92,
+                lw=0.7,
+            ),
+            zorder=10,
+            visible=False,
+            animated=True,
+            clip_on=True,
+            in_layout=False,
+        )
+        self._cursor_bg = None
+
+    def _on_canvas_draw(self, event):
+        """Caches the clean axes background after every full redraw for fast blitting."""
+        try:
+            self._cursor_bg = self.canvas.copy_from_bbox(self.ax.bbox)
+        except Exception:
+            self._cursor_bg = None
+
+    def _hide_cursor(self):
+        """Hides cursor artists and restores the clean axes background."""
+        artists = (self._cursor_vline, self._cursor_hline, self._cursor_marker, self._cursor_annot)
+        any_visible = False
+        for art in artists:
+            if art is not None and art.get_visible():
+                art.set_visible(False)
+                any_visible = True
+
+        if any_visible and self._cursor_bg is not None:
+            try:
+                self.canvas.restore_region(self._cursor_bg)
+                self.canvas.blit(self.ax.bbox)
+            except Exception:
+                self.canvas.draw_idle()
+
+    def _on_cursor_toggle(self):
+        if not self.show_cursor_var.get():
+            self._hide_cursor()
+
+    def _on_mouse_leave(self, event):
+        self._hide_cursor()
+
+    def _on_mouse_move(self, event):
+        if not self.show_cursor_var.get():
+            return
+        if event.inaxes != self.ax or event.xdata is None or event.ydata is None:
+            self._hide_cursor()
+            return
+        if hasattr(self, 'toolbar') and getattr(self.toolbar, 'mode', ''):
+            self._hide_cursor()
+            return
+        if (
+            self._cursor_x is None
+            or self._cursor_y is None
+            or len(self._cursor_x) == 0
+            or self._cursor_vline is None
+            or self._cursor_vline.axes is not self.ax
+        ):
+            return
+
+        # Snap to the nearest bin center along the x-axis
+        idx = int(np.argmin(np.abs(self._cursor_x - event.xdata)))
+        x_bin = float(self._cursor_x[idx])
+        y_val = float(self._cursor_y[idx])
+
+        xmin, xmax = self.ax.get_xlim()
+        ymin, ymax = self.ax.get_ylim()
+
+        if x_bin < xmin or x_bin > xmax:
+            self._hide_cursor()
+            return
+
+        # Keep zero-count bins valid on log scale by anchoring the drawn point at ymin
+        y_plot = max(y_val, ymin) if self._cursor_is_log else y_val
+
+        # Pixel-distance gate around the spectrum line
+        if self._cursor_snap_px is not None:
+            px_bin, py_bin = self.ax.transData.transform((x_bin, min(y_plot, ymax)))
+            if np.hypot(event.x - px_bin, event.y - py_bin) > self._cursor_snap_px:
+                self._hide_cursor()
+                return
+
+        # Dotted lines from the x-axis (ymin) and y-axis (xmin) meeting at the bin center
+        self._cursor_vline.set_data([x_bin, x_bin], [ymin, y_plot])
+        self._cursor_hline.set_data([xmin, x_bin], [y_plot, y_plot])
+        self._cursor_marker.set_data([x_bin], [y_plot])
+
+        # Format x readout (Energy [keV] or Channel)
+        if self._cursor_is_energy:
+            x_str = f"E: {x_bin:.2f} keV"
+        else:
+            x_str = f"Ch: {int(round(x_bin))}"
+
+        # Format y readout (counts / normalized / log10 counts)
+        if self._cursor_is_norm:
+            y_fmt = f"{y_val:.4f}" if (y_val == 0 or y_val >= 1e-3) else f"{y_val:.2e}"
+            if self._cursor_is_log:
+                log_str = f"{np.log10(y_val):.2f}" if y_val > 0 else "-inf"
+                y_str = f"N/Nmax: {y_fmt} (log10: {log_str})"
+            else:
+                y_str = f"N/Nmax: {y_fmt}"
+        else:
+            y_fmt = f"{y_val:.1f}" if self._cursor_is_smoothed else f"{int(round(y_val))}"
+            if self._cursor_is_log:
+                log_str = f"{np.log10(y_val):.2f}" if y_val > 0 else "-inf"
+                y_str = f"N: {y_fmt} (log10: {log_str})"
+            else:
+                y_str = f"N: {y_fmt}"
+
+        # Keep the floating box next to the mouse and flip near the right/top borders
+        rx, ry = self.ax.transAxes.inverted().transform((event.x, event.y))
+        dx = -12 if rx > 0.65 else 12
+        ha = "right" if rx > 0.65 else "left"
+        dy = -12 if ry > 0.82 else 12
+        va = "top" if ry > 0.82 else "bottom"
+
+        self._cursor_annot.set_text(f"{x_str}\n{y_str}")
+        self._cursor_annot.xy = (event.xdata, event.ydata)
+        self._cursor_annot.xyann = (dx, dy)
+        self._cursor_annot.set_ha(ha)
+        self._cursor_annot.set_va(va)
+
+        for art in (self._cursor_vline, self._cursor_hline, self._cursor_marker, self._cursor_annot):
+            art.set_visible(True)
+
+        # Fast blit redraw (falls back to draw_idle if background cache is unavailable)
+        if self._cursor_bg is None:
+            try:
+                self._cursor_bg = self.canvas.copy_from_bbox(self.ax.bbox)
+            except Exception:
+                self._cursor_bg = None
+
+        if self._cursor_bg is not None:
+            try:
+                self.canvas.restore_region(self._cursor_bg)
+                self.ax.draw_artist(self._cursor_vline)
+                self.ax.draw_artist(self._cursor_hline)
+                self.ax.draw_artist(self._cursor_marker)
+                self.ax.draw_artist(self._cursor_annot)
+                self.canvas.blit(self.ax.bbox)
+                return
+            except Exception:
+                pass
+        self.canvas.draw_idle()
