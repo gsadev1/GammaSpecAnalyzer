@@ -980,6 +980,8 @@ class GammaSpecApp(tk.Tk):
                     if 'cal_curr_color' in d: self.cal_tab.cal_curr_color_var.set(d['cal_curr_color'])
                     if 'cal_pts_color' in d: self.cal_tab.cal_pts_color_var.set(d['cal_pts_color'])
                     if 'cal_cw_color' in d: self.cal_tab.cal_cw_color_var.set(d['cal_cw_color'])
+                    if 'cal_log_y' in d: self.cal_tab.cal_log_y_var.set(d['cal_log_y'])
+                    if 'cal_show_cursor' in d: self.cal_tab.show_cursor_var.set(d['cal_show_cursor'])
                     if 'smooth_val' in d: 
                         self.spectrum_tab.smooth_var.set(d['smooth_val'])
                         self.spectrum_tab.smooth_val_label.config(text=str(int(d['smooth_val'])))
@@ -1004,6 +1006,8 @@ class GammaSpecApp(tk.Tk):
             'cal_a': self.cal_tab.cal_a_var.get(), 'cal_b': self.cal_tab.cal_b_var.get(),
             'cal_c': self.cal_tab.cal_c_var.get(), 'cal_curr_color': self.cal_tab.cal_curr_color_var.get(),
             'cal_pts_color': self.cal_tab.cal_pts_color_var.get(), 'cal_cw_color': self.cal_tab.cal_cw_color_var.get(),
+            'cal_log_y': self.cal_tab.cal_log_y_var.get(),
+            'cal_show_cursor': self.cal_tab.show_cursor_var.get(),
             'smooth_val': self.spectrum_tab.smooth_var.get(), 'overlay_group': self.spectrum_tab.overlay_group_var.get(),
             'xscale_var': self.spectrum_tab.xscale_var.get(),
             'show_cursor': self.spectrum_tab.show_cursor_var.get(),
