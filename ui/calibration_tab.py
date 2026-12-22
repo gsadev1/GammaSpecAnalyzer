@@ -10,12 +10,26 @@ class CalibrationTab(ttk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent, padding=5)
         self.controller = controller
-        
+
         self.new_fits = []
         self.pending_quad_coeffs = None
         self.test_points = []
-        
+
+        # Interactive cursor state
+        self._cursor_channels = None
+        self._cursor_cw = None
+        self._cursor_curves = []
+        self._cursor_err_pts = []
+        self._cursor_is_log = False
+        self._cursor_artists = {}
+        self._cursor_bgs = {}
+        self._active_cursor_ax = None
+        self._cursor_snap_px = None  # Set e.g. 45 (px) to show only near the curve; None = full X-tracking
+
         self._create_layout()
+        self.cal_canvas.mpl_connect('draw_event', self._on_canvas_draw)
+        self.cal_canvas.mpl_connect('motion_notify_event', self._on_mouse_move)
+        self.cal_canvas.mpl_connect('axes_leave_event', self._on_mouse_leave)
 
     def _create_layout(self):
         self.cal_fig, (self.cal_ax, self.cal_err_ax) = plt.subplots(
@@ -44,6 +58,22 @@ class CalibrationTab(ttk.Frame):
         
         ttk.Button(test_tray, text="Add test point", command=self.add_test_point).pack(side=tk.LEFT, padx=(15, 5))
         ttk.Button(test_tray, text="Clear test points", command=self.clear_test_points).pack(side=tk.LEFT, padx=5)
+        
+        self.cal_log_y_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            test_tray,
+            text="Log Y-scale",
+            variable=self.cal_log_y_var,
+            command=self.plot_calibration_curve,
+        ).pack(side=tk.LEFT, padx=(15, 5))
+
+        self.show_cursor_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(
+            test_tray,
+            text="Show cursor",
+            variable=self.show_cursor_var,
+            command=self._on_cursor_toggle,
+        ).pack(side=tk.LEFT, padx=(10, 5))
 
         cal_tray = ttk.Frame(self, padding=2)
         cal_tray.pack(fill=tk.X, side=tk.BOTTOM, pady=5)
@@ -361,31 +391,58 @@ class CalibrationTab(ttk.Frame):
             ax.xaxis.label.set_color(text_fg)
             ax.yaxis.label.set_color(text_fg)
         
+        is_log = bool(self.cal_log_y_var.get())
+        cursor_curves = []
+        cursor_err_pts = []
+
         channels = df_sample['channel'].values
         cal_energies = c + b * channels + a * (channels ** 2)
         channel_widths = b + 2 * a * channels
-        
-        self.cal_ax.plot(channels, cal_energies, label=f"Current: $E = {self._format_poly_eq([a, b, c])}$", color=self.cal_curr_color_var.get(), lw=2)
-        
+
+        cal_energies_plot = np.where(cal_energies > 0, cal_energies, np.nan) if is_log else cal_energies
+        self.cal_ax.plot(
+            channels, cal_energies_plot,
+            label=f"Current: $E = {self._format_poly_eq([a, b, c])}$",
+            color=self.cal_curr_color_var.get(), lw=2
+        )
+        cursor_curves.append({
+            'label': "Current",
+            'y': np.asarray(cal_energies, dtype=float),
+            'color': self.cal_curr_color_var.get(),
+        })
+
         df_meas = results_df.sort_values(by='Channel')
-        meas_channels, lib_energies = df_meas['Channel'].values, df_meas['Lib_E'].values 
-        
-        self.cal_ax.plot(meas_channels, lib_energies, marker='o', linestyle='none', label='Sample anchor peaks', color=self.cal_pts_color_var.get(), markersize=5, zorder=3)
-        
+        meas_channels, lib_energies = df_meas['Channel'].values, df_meas['Lib_E'].values
+
+        self.cal_ax.plot(
+            meas_channels, lib_energies, marker='o', linestyle='none',
+            label='Sample anchor peaks', color=self.cal_pts_color_var.get(), markersize=5, zorder=3
+        )
+
         max_err = 1.0
         if self.show_new_fits_var.get():
             for fit in self.new_fits:
                 w_tag = fit.get('weight_tag', 'Uniform')
                 new_cal_en = np.polyval(fit['coeffs'], channels)
+                new_cal_en_plot = np.where(new_cal_en > 0, new_cal_en, np.nan) if is_log else new_cal_en
                 self.cal_ax.plot(
-                    channels, new_cal_en, '--',
+                    channels, new_cal_en_plot, '--',
                     label=f"Fit (Deg {fit['degree']}, {w_tag}): ${self._format_poly_eq(fit['coeffs'])}$",
                     color=fit['color'], lw=2
                 )
+                cursor_curves.append({
+                    'label': f"Deg {fit['degree']} [{w_tag}]",
+                    'y': np.asarray(new_cal_en, dtype=float),
+                    'color': fit['color'],
+                })
 
                 if fit.get('manual_pt'):
                     m_ch, m_e = fit['manual_pt']
-                    self.cal_ax.plot(m_ch, m_e, marker='*', linestyle='none', color=fit['color'], markersize=10, zorder=4, label=f"Manual Anchor ({m_e} keV)")
+                    self.cal_ax.plot(
+                        m_ch, m_e, marker='*', linestyle='none',
+                        color=fit['color'], markersize=10, zorder=4,
+                        label=f"Manual Anchor ({m_e} keV)"
+                    )
 
                 err_new = np.polyval(fit['coeffs'], meas_channels) - lib_energies
                 mae_all = float(np.mean(np.abs(err_new))) if len(err_new) > 0 else 0.0
@@ -401,7 +458,17 @@ class CalibrationTab(ttk.Frame):
                 else:
                     err_label = f"Deg {fit['degree']} [{w_tag}] (MAE: {mae_all:.2f} keV)"
 
-                self.cal_err_ax.plot(meas_channels, err_new, marker='s', linestyle='none', color=fit['color'], markersize=5, label=err_label)
+                self.cal_err_ax.plot(
+                    meas_channels, err_new, marker='s', linestyle='none',
+                    color=fit['color'], markersize=5, label=err_label
+                )
+                for ch_pt, e_lib, err_pt in zip(meas_channels, lib_energies, err_new):
+                    cursor_err_pts.append({
+                        'x': float(ch_pt),
+                        'y': float(err_pt),
+                        'color': fit['color'],
+                        'info': f"Deg {fit['degree']} [{w_tag}] | E_lib: {float(e_lib):.1f} keV",
+                    })
                 if len(err_new) > 0:
                     max_err = max(max_err, np.max(np.abs(err_new)))
 
@@ -409,36 +476,65 @@ class CalibrationTab(ttk.Frame):
                     m_ch, m_e = fit['manual_pt']
                     err_manual = np.polyval(fit['coeffs'], m_ch) - m_e
                     self.cal_err_ax.plot(m_ch, err_manual, marker='*', linestyle='none', color=fit['color'], markersize=10, zorder=4)
+                    cursor_err_pts.append({
+                        'x': float(m_ch),
+                        'y': float(err_manual),
+                        'color': fit['color'],
+                        'info': f"Manual Anchor | E_lib: {float(m_e):.1f} keV",
+                    })
                     max_err = max(max_err, abs(err_manual))
-        
+
         path_sample = self.controller.path_sample.get()
         sample_name = os.path.basename(path_sample) if path_sample and path_sample != "Not Selected" else "Unknown"
-        model_name = getattr(self.controller, 'detector_model', 'Radiacode 110')    
+        model_name = getattr(self.controller, 'detector_model', 'Radiacode 110')
         max_ch = float(len(channels)) if len(channels) > 0 else 1024.0
         self.cal_ax.set_ylabel("$E$ - energy [keV]", fontsize=11)
         self.cal_ax.set_xlim(0., max_ch)
-        self.cal_ax.set_ylim(0., 3000.)
+        if is_log:
+            # Set positive floor before switching scale to avoid Matplotlib non-positive ylim warnings
+            self.cal_ax.set_ylim(0.1, 3000.)
+            self.cal_ax.set_yscale('log')
+            self.cal_ax.set_ylim(0.1, 3000.)
+        else:
+            self.cal_ax.set_yscale('linear')
+            self.cal_ax.set_ylim(0., 3000.)
         self.cal_ax.tick_params(labelbottom=False)
-        
+
         self.cal_ax.set_title(f"Energy calibration with {model_name} | Sample: {sample_name}", fontsize=12, fontweight='bold', pad=10, color=text_fg)
-        
         self.cal_ax.grid(True, which='both', color=text_fg, alpha=grid_alpha)
-        
-        errors_curr = (c + b * meas_channels + a * (meas_channels ** 2)) - lib_energies 
-        
+
+        errors_curr = (c + b * meas_channels + a * (meas_channels ** 2)) - lib_energies
+
         self.err_zero_line = self.cal_err_ax.axhline(0, color=text_fg, lw=1.0, alpha=0.5)
         cw_color = self.cal_cw_color_var.get()
         self.cal_err_ax.step(channels, channel_widths, where='mid', linestyle='-', color=cw_color, lw=1.5, label=r'$\pm$ 1 ch width')
         self.cal_err_ax.step(channels, -channel_widths, where='mid', linestyle='-', color=cw_color, lw=1.5)
 
         curr_mae = float(np.mean(np.abs(errors_curr))) if len(errors_curr) > 0 else 0.0
-        self.cal_err_ax.plot(meas_channels, errors_curr, marker='o', linestyle='none', color=self.cal_curr_color_var.get(), markersize=5, label=f"Current Error (MAE: {curr_mae:.2f} keV)")
+        self.cal_err_ax.plot(
+            meas_channels, errors_curr, marker='o', linestyle='none',
+            color=self.cal_curr_color_var.get(), markersize=5,
+            label=f"Current Error (MAE: {curr_mae:.2f} keV)"
+        )
+        for ch_pt, e_lib, err_pt in zip(meas_channels, lib_energies, errors_curr):
+            cursor_err_pts.append({
+                'x': float(ch_pt),
+                'y': float(err_pt),
+                'color': self.cal_curr_color_var.get(),
+                'info': f"Current | E_lib: {float(e_lib):.1f} keV",
+            })
 
         for tp in self.test_points:
             if 'e_true' in tp:
                 self.cal_ax.plot(tp['channel'], tp['e_true'], marker='D', color='black', markersize=6, linestyle='none', zorder=5)
-            self.cal_err_ax.plot(tp['channel'], tp['error'], marker='D', color='black', markersize=6, linestyle='none', zorder=5, label=tp['label'])
-            max_err = max(max_err, abs(tp['error']))
+                self.cal_err_ax.plot(tp['channel'], tp['error'], marker='D', color='black', markersize=6, linestyle='none', zorder=5, label=tp['label'])
+                cursor_err_pts.append({
+                    'x': float(tp['channel']),
+                    'y': float(tp['error']),
+                    'color': 'black',
+                    'info': f"Test ({tp['e_true']} keV)",
+                })
+                max_err = max(max_err, abs(tp['error']))
 
         if len(errors_curr) > 0:
             max_err = max(max_err, np.max(np.abs(errors_curr)))
@@ -447,14 +543,15 @@ class CalibrationTab(ttk.Frame):
         self.cal_err_ax.set_ylabel("$\\delta$ - error [keV]", fontsize=11)
         self.cal_err_ax.set_xlim(0., max_ch)
         self.cal_err_ax.grid(True, which='both', color=text_fg, alpha=grid_alpha)
-        
+
         limit = max(max_err * 1.4, (np.max(np.abs(channel_widths)) if len(channel_widths) > 0 else 1.0) * 1.4)
         self.cal_err_ax.set_ylim(-limit, limit)
-        
-        leg = self.cal_ax.legend(loc='upper left', fontsize=10, facecolor=fig_bg, edgecolor=text_fg)
+
+        leg_loc = 'center right' if is_log else 'upper left'
+        leg = self.cal_ax.legend(loc=leg_loc, fontsize=10, facecolor=fig_bg, edgecolor=text_fg)
         if leg:
             for text in leg.get_texts(): text.set_color(text_fg)
-            
+
         err_handles, _ = self.cal_err_ax.get_legend_handles_labels()
         err_ncols = max(1, (len(err_handles) + 2) // 3)
         leg_err = self.cal_err_ax.legend(
@@ -468,22 +565,33 @@ class CalibrationTab(ttk.Frame):
         )
         if leg_err:
             for text in leg_err.get_texts(): text.set_color(text_fg)
-                
+
+        # Cache plotted curves/errors and build animated cursor artists
+        self._cursor_channels = np.asarray(channels, dtype=float)
+        self._cursor_cw = np.asarray(channel_widths, dtype=float)
+        self._cursor_curves = cursor_curves
+        self._cursor_err_pts = cursor_err_pts
+        self._cursor_is_log = is_log
+        self._init_cursor_artists()
+
         self.controller.notebook.select(self)
         self.cal_canvas.draw()
+        if hasattr(self, 'cal_toolbar'):
+            self.cal_toolbar.update()
+            self.cal_toolbar.push_current()
         self.controller.notebook.select(self)
-        
+
         if hasattr(self.controller, 'new_cal_btn') and self.controller.new_cal_btn is not None:
             df_res = getattr(self.controller, 'results_df', None)
-            
+
             # Verify that identified peaks exist and have valid matched library energies (Lib_E)
             has_valid_peaks = (
-                df_res is not None 
-                and not df_res.empty 
-                and 'Lib_E' in df_res.columns 
+                df_res is not None
+                and not df_res.empty
+                and 'Lib_E' in df_res.columns
                 and df_res['Lib_E'].notna().any()
             )
-            
+
             # Unlock 'New calibration' button if live photopeaks or manual test points are present
             if has_valid_peaks or (hasattr(self, 'test_points') and len(self.test_points) > 0):
                 self.controller.new_cal_btn.config(state=tk.NORMAL)
@@ -790,5 +898,277 @@ class CalibrationTab(ttk.Frame):
 
         if getattr(self, 'err_zero_line', None) is not None:
             self.err_zero_line.set_color(text_fg)
+            
+        self._hide_cursor()
+        for arts in self._cursor_artists.values():
+            arts['vline'].set_color(text_fg)
+            arts['hline'].set_color(text_fg)
+            arts['marker'].set_markeredgecolor(text_fg)
+            arts['annot'].set_color(text_fg)
+            bbox = arts['annot'].get_bbox_patch()
+            if bbox is not None:
+                bbox.set_facecolor(fig_bg)
+                bbox.set_edgecolor(text_fg)
+        self._cursor_bgs = {self.cal_ax: None, self.cal_err_ax: None}
 
         self.cal_canvas.draw_idle()
+        
+    def _init_cursor_artists(self):
+        """Creates theme-aware animated dotted crosshairs, marker, and readout box for both subplots."""
+        tc = self.controller.theme_colors
+        text_fg = tc['fg']
+        bg_box = tc['card']
+        default_colors = {
+            self.cal_ax: self.cal_curr_color_var.get(),
+            self.cal_err_ax: self.cal_cw_color_var.get(),
+        }
+
+        self._cursor_artists = {}
+        self._cursor_bgs = {}
+        self._active_cursor_ax = None
+
+        for ax, marker_color in default_colors.items():
+            vline, = ax.plot(
+                [], [], linestyle=':', linewidth=1.0, color=text_fg,
+                alpha=0.85, zorder=9, visible=False, animated=True, in_layout=False
+            )
+            hline, = ax.plot(
+                [], [], linestyle=':', linewidth=1.0, color=text_fg,
+                alpha=0.85, zorder=9, visible=False, animated=True, in_layout=False
+            )
+            marker, = ax.plot(
+                [], [], marker='o', markersize=4.5, linestyle='none',
+                color=marker_color, markeredgecolor=text_fg, markeredgewidth=0.7,
+                zorder=9.5, visible=False, animated=True, in_layout=False
+            )
+            annot = ax.annotate(
+                "",
+                xy=(0, 0),
+                xytext=(12, 12),
+                textcoords="offset points",
+                fontsize=8,
+                color=text_fg,
+                bbox=dict(
+                    boxstyle="round,pad=0.3",
+                    facecolor=bg_box,
+                    edgecolor=text_fg,
+                    alpha=0.92,
+                    lw=0.7,
+                ),
+                zorder=10,
+                visible=False,
+                animated=True,
+                clip_on=True,
+                in_layout=False,
+            )
+            self._cursor_artists[ax] = {
+                'vline': vline,
+                'hline': hline,
+                'marker': marker,
+                'annot': annot,
+            }
+            self._cursor_bgs[ax] = None
+
+    def _on_canvas_draw(self, event):
+        """Caches clean axes backgrounds after every full redraw for fast blitting."""
+        for ax in (self.cal_ax, self.cal_err_ax):
+            try:
+                self._cursor_bgs[ax] = self.cal_canvas.copy_from_bbox(ax.bbox)
+            except Exception:
+                self._cursor_bgs[ax] = None
+
+    def _hide_cursor(self, target_ax=None):
+        """Hides cursor artists on one or both subplots and restores clean backgrounds."""
+        axes_to_hide = [target_ax] if target_ax is not None else list(self._cursor_artists.keys())
+        for ax in axes_to_hide:
+            arts = self._cursor_artists.get(ax)
+            if not arts:
+                continue
+            any_visible = False
+            for art in arts.values():
+                if art is not None and art.get_visible():
+                    art.set_visible(False)
+                    any_visible = True
+            bg = self._cursor_bgs.get(ax)
+            if any_visible and bg is not None:
+                try:
+                    self.cal_canvas.restore_region(bg)
+                    self.cal_canvas.blit(ax.bbox)
+                except Exception:
+                    self.cal_canvas.draw_idle()
+
+        if target_ax is None or self._active_cursor_ax is target_ax:
+            self._active_cursor_ax = None
+
+    def _on_cursor_toggle(self):
+        if not self.show_cursor_var.get():
+            self._hide_cursor()
+
+    def _on_mouse_leave(self, event):
+        self._hide_cursor()
+
+    def _blit_cursor(self, ax, arts):
+        """Fast blit redraw for a single subplot, with draw_idle fallback."""
+        bg = self._cursor_bgs.get(ax)
+        if bg is None:
+            try:
+                bg = self.cal_canvas.copy_from_bbox(ax.bbox)
+                self._cursor_bgs[ax] = bg
+            except Exception:
+                bg = None
+
+        if bg is not None:
+            try:
+                self.cal_canvas.restore_region(bg)
+                ax.draw_artist(arts['vline'])
+                ax.draw_artist(arts['hline'])
+                ax.draw_artist(arts['marker'])
+                ax.draw_artist(arts['annot'])
+                self.cal_canvas.blit(ax.bbox)
+                return
+            except Exception:
+                pass
+        self.cal_canvas.draw_idle()
+
+    def _on_mouse_move(self, event):
+        if not self.show_cursor_var.get():
+            return
+        if event.inaxes not in (self.cal_ax, self.cal_err_ax) or event.xdata is None or event.ydata is None:
+            self._hide_cursor()
+            return
+        if hasattr(self, 'cal_toolbar') and getattr(self.cal_toolbar, 'mode', ''):
+            self._hide_cursor()
+            return
+        if self._cursor_channels is None or len(self._cursor_channels) == 0 or not self._cursor_artists:
+            return
+
+        ax = event.inaxes
+        arts = self._cursor_artists.get(ax)
+        if not arts or arts['vline'].axes is not ax:
+            return
+
+        # Clear cursor on the other subplot if switching directly between axes
+        if self._active_cursor_ax is not None and self._active_cursor_ax is not ax:
+            self._hide_cursor(self._active_cursor_ax)
+
+        xmin, xmax = ax.get_xlim()
+        ymin, ymax = ax.get_ylim()
+
+        if ax is self.cal_ax:
+            if not self._cursor_curves:
+                return
+
+            idx = int(np.argmin(np.abs(self._cursor_channels - event.xdata)))
+            x_bin = float(self._cursor_channels[idx])
+            if x_bin < xmin or x_bin > xmax:
+                self._hide_cursor(ax)
+                return
+
+            # Pick the visible calibration curve closest vertically to the mouse pointer
+            if len(self._cursor_curves) == 1:
+                curve = self._cursor_curves[0]
+            else:
+                best_curve = self._cursor_curves[0]
+                best_dy = float('inf')
+                for c_item in self._cursor_curves:
+                    yc = float(c_item['y'][idx])
+                    if not np.isfinite(yc):
+                        continue
+                    yc_plot = max(yc, ymin) if self._cursor_is_log else yc
+                    _, py_c = ax.transData.transform((x_bin, np.clip(yc_plot, ymin, ymax)))
+                    dy_px = abs(event.y - py_c)
+                    if dy_px < best_dy:
+                        best_dy = dy_px
+                        best_curve = c_item
+                curve = best_curve
+
+            y_val = float(curve['y'][idx])
+            if not np.isfinite(y_val):
+                self._hide_cursor(ax)
+                return
+            y_plot = max(y_val, ymin) if self._cursor_is_log else y_val
+
+            if self._cursor_snap_px is not None:
+                px_bin, py_bin = ax.transData.transform((x_bin, np.clip(y_plot, ymin, ymax)))
+                if np.hypot(event.x - px_bin, event.y - py_bin) > self._cursor_snap_px:
+                    self._hide_cursor(ax)
+                    return
+
+            arts['vline'].set_data([x_bin, x_bin], [ymin, y_plot])
+            arts['hline'].set_data([xmin, x_bin], [y_plot, y_plot])
+            arts['marker'].set_data([x_bin], [y_plot])
+            arts['marker'].set_color(curve['color'])
+
+            x_str = f"Ch: {int(round(x_bin))}"
+            if self._cursor_is_log:
+                log_str = f"{np.log10(y_val):.2f}" if y_val > 0 else "-inf"
+                y_str = f"E: {y_val:.2f} keV (log10: {log_str})"
+            else:
+                y_str = f"E: {y_val:.2f} keV"
+
+            label_text = f"{curve['label']}\n{x_str}\n{y_str}" if len(self._cursor_curves) > 1 else f"{x_str}\n{y_str}"
+            ry_flip = 0.82
+
+        else:
+            # Bottom residual subplot: snap to nearest residual marker within 18 px, else ±1 ch width envelope
+            best_pt = None
+            best_dist = 18.0
+            for pt in self._cursor_err_pts:
+                px_val, py_val = pt['x'], pt['y']
+                if not (np.isfinite(px_val) and np.isfinite(py_val)):
+                    continue
+                if px_val < xmin or px_val > xmax or py_val < ymin or py_val > ymax:
+                    continue
+                px_d, py_d = ax.transData.transform((px_val, py_val))
+                dist = float(np.hypot(event.x - px_d, event.y - py_d))
+                if dist <= best_dist:
+                    best_dist = dist
+                    best_pt = pt
+
+            if best_pt is not None:
+                x_pt, y_pt = best_pt['x'], best_pt['y']
+                arts['vline'].set_data([x_pt, x_pt], [ymin, y_pt])
+                arts['hline'].set_data([xmin, x_pt], [y_pt, y_pt])
+                arts['marker'].set_data([x_pt], [y_pt])
+                arts['marker'].set_color(best_pt['color'])
+                label_text = f"{best_pt['info']}\nCh: {x_pt:.1f}\nδ: {y_pt:+.2f} keV"
+            else:
+                idx = int(np.argmin(np.abs(self._cursor_channels - event.xdata)))
+                x_bin = float(self._cursor_channels[idx])
+                if x_bin < xmin or x_bin > xmax:
+                    self._hide_cursor(ax)
+                    return
+                cw_val = float(self._cursor_cw[idx])
+                y_pt = cw_val if event.ydata >= 0 else -cw_val
+
+                if self._cursor_snap_px is not None:
+                    px_bin, py_bin = ax.transData.transform((x_bin, np.clip(y_pt, ymin, ymax)))
+                    if np.hypot(event.x - px_bin, event.y - py_bin) > self._cursor_snap_px:
+                        self._hide_cursor(ax)
+                        return
+
+                arts['vline'].set_data([x_bin, x_bin], [ymin, y_pt])
+                arts['hline'].set_data([xmin, x_bin], [y_pt, y_pt])
+                arts['marker'].set_data([x_bin], [y_pt])
+                arts['marker'].set_color(self.cal_cw_color_var.get())
+                label_text = f"Ch: {int(round(x_bin))}\n±1 ch width: {y_pt:+.2f} keV"
+
+            ry_flip = 0.55  # Shorter subplot: flip downward earlier so the readout never clips at the top
+
+        rx, ry = ax.transAxes.inverted().transform((event.x, event.y))
+        dx = -12 if rx > 0.65 else 12
+        ha = "right" if rx > 0.65 else "left"
+        dy = -10 if ry > ry_flip else 10
+        va = "top" if ry > ry_flip else "bottom"
+
+        arts['annot'].set_text(label_text)
+        arts['annot'].xy = (event.xdata, event.ydata)
+        arts['annot'].xyann = (dx, dy)
+        arts['annot'].set_ha(ha)
+        arts['annot'].set_va(va)
+
+        for art in arts.values():
+            art.set_visible(True)
+
+        self._active_cursor_ax = ax
+        self._blit_cursor(ax, arts)        
