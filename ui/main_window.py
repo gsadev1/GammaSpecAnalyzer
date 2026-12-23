@@ -5,6 +5,7 @@ import sys
 import json
 import ctypes
 import threading
+from datetime import datetime
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import pandas as pd
@@ -101,6 +102,12 @@ class GammaSpecApp(tk.Tk):
         self._is_connecting = False
         self._hw_meta_fetched = False
         self._last_parsed_sample_path = None
+        
+        # For measurement control
+        self.meas_ctrl_active = False
+        self.meas_ctrl_config = None
+        self._meas_ui_state = None
+        self.meas_save_dir = os.getcwd()
         
         self._load_nuclear_libraries()
         self._set_app_icon()
@@ -288,6 +295,24 @@ class GammaSpecApp(tk.Tk):
         self.reset_spec_btn.pack(side=tk.LEFT, padx=2)
         self.live_peaks_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(ctrl_row, text="Live Peak Eval", variable=self.live_peaks_var).pack(side=tk.LEFT, padx=5)
+        
+        meas_row = ttk.Frame(hw_box)
+        meas_row.pack(fill=tk.X, pady=(4, 0))
+        self.meas_ctrl_btn = ttk.Button(
+            meas_row,
+            text="Measurement control",
+            command=self._open_measurement_control,
+            state=tk.DISABLED,
+        )
+        self.meas_ctrl_btn.pack(side=tk.LEFT, padx=2)
+        
+        self.stop_meas_btn = ttk.Button(
+            meas_row,
+            text="Stop measurement",
+            command=self._stop_controlled_measurement,
+            state=tk.DISABLED,
+        )
+        self.stop_meas_btn.pack(side=tk.LEFT, padx=4)
 
         opt_box = ttk.LabelFrame(left_frame, text=" Configuration & Constraints ", padding=10)
         opt_box.pack(fill=tk.X, pady=5)
@@ -407,6 +432,7 @@ class GammaSpecApp(tk.Tk):
         self.disconnect_btn.config(state=tk.NORMAL)
         self.live_btn.config(state=tk.NORMAL)
         self.reset_spec_btn.config(state=tk.NORMAL)
+        self.meas_ctrl_btn.config(state=tk.NORMAL)        
 
         self.device_info_str = f"Detector: {info}\n" if info else ""
 
@@ -432,6 +458,8 @@ class GammaSpecApp(tk.Tk):
         self.disconnect_btn.config(state=tk.DISABLED)
         self.live_btn.config(state=tk.DISABLED)
         self.reset_spec_btn.config(state=tk.DISABLED)
+        self.meas_ctrl_btn.config(state=tk.DISABLED)
+        self.stop_meas_btn.config(state=tk.DISABLED)
 
     def _connect_usb(self):
         if self._is_connecting:
@@ -594,6 +622,7 @@ class GammaSpecApp(tk.Tk):
 
     def _toggle_live_view(self):
         if not self.is_live_polling:
+            self._clear_measurement_progress_ui()
             self.is_live_polling = True
             self.is_live_data_active = True  
             self.path_sample.set("Not Selected") 
@@ -609,6 +638,16 @@ class GammaSpecApp(tk.Tk):
             if getattr(self, 'live_update_job', None):
                 self.after_cancel(self.live_update_job)
                 self.live_update_job = None
+                
+            if self.meas_ctrl_active:
+             self.meas_ctrl_active = False
+             if hasattr(self, 'stop_meas_btn'):
+                 self.stop_meas_btn.config(state=tk.DISABLED)
+             if self._meas_ui_state is not None:
+                 self._meas_ui_state['primary_text'] += " [Stopped]"
+                 self._meas_ui_state['spinning'] = False
+                 if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                     self.results_panel.show_measurement_progress(**self._meas_ui_state)
                 
             if hasattr(self, 'spectrum_tab'):
                 self.spectrum_tab.clear_highlights()
@@ -810,6 +849,10 @@ class GammaSpecApp(tk.Tk):
             bg_name = os.path.basename(p_b.get()) if p_b and "Not Selected" not in p_b.get() else "None"
             self.spectrum_tab.update_plot("Live Detector Feed", bg_name)
 
+        if self.meas_ctrl_active:
+            if self._check_measurement_control():
+                return  # Limit reached: live polling already stopped cleanly
+
         poll_interval_ms = 1500 if self.bridge.connection_type == "Bluetooth" else 1000
         self.live_update_job = self.after(poll_interval_ms, self._poll_hardware)
         
@@ -957,11 +1000,16 @@ class GammaSpecApp(tk.Tk):
     def _on_tab_changed(self, event=None):
         current_tab = self.notebook.index(self.notebook.select())
         if current_tab == self.notebook.index(self.map_tab):
+            self.results_panel.hide_measurement_progress()
             self.results_panel.update_track()
             self.results_panel.set_report(self.current_track_report)
         else:
             self.results_panel.update_peaks()
             self.results_panel.set_report(self.current_peak_report)
+            if self._meas_ui_state is not None:
+                self.results_panel.show_measurement_progress(**self._meas_ui_state)
+            if current_tab == self.notebook.index(self.telemetry_tab):
+                self.telemetry_tab._redraw_plots()
 
     def _load_settings(self):
         if os.path.exists(self.config_file):
@@ -995,6 +1043,8 @@ class GammaSpecApp(tk.Tk):
                     if 'map_size' in d: self.map_tab.map_size_var.set(d['map_size'])
                     if 'last_ble_mac' in d and d['last_ble_mac']:
                         self.last_ble_mac = d['last_ble_mac']
+                    if 'meas_save_dir' in d and d['meas_save_dir'] and os.path.isdir(d['meas_save_dir']):
+                        self.meas_save_dir = d['meas_save_dir']
                         
             except Exception: pass
 
@@ -1014,7 +1064,8 @@ class GammaSpecApp(tk.Tk):
             'physics_model': self.model_var.get(),
             'include_xrays': self.include_xrays_var.get(),
             'map_size': self.map_tab.map_size_var.get(),
-            'last_ble_mac': self.last_ble_mac
+            'last_ble_mac': self.last_ble_mac,
+            'meas_save_dir': self.meas_save_dir
         }
         try:
             with open(self.config_file, 'w') as f: json.dump(data, f)
@@ -1044,6 +1095,7 @@ class GammaSpecApp(tk.Tk):
             if self.is_live_polling:
                 self._toggle_live_view()
             self.is_live_data_active = False
+            self._clear_measurement_progress_ui()
             self._parse_and_apply_header_metadata(self.path_sample.get())
 
             # Wipe lingering live detector data from the interactive plot
@@ -1109,6 +1161,13 @@ class GammaSpecApp(tk.Tk):
         self.style.configure('TButton', background=bg_color if self.is_dark_theme else '#e2e8f0', foreground=fg_color)
         self.style.configure('Accent.TButton', background=accent_bg, foreground='white')
         
+        self.style.configure(
+            'Horizontal.TProgressbar',
+            troughcolor=bg_color,
+            background=accent_bg,
+            bordercolor=fg_color,
+        )
+        
         self.style.configure('Treeview', background=card_bg, foreground=fg_color, fieldbackground=card_bg)
         self.style.configure('Treeview.Heading', background=bg_color if self.is_dark_theme else '#e2e8f0', foreground=fg_color)
         
@@ -1150,6 +1209,7 @@ class GammaSpecApp(tk.Tk):
     def _run_analysis(self):
         # When initiating offline analysis, ensure highlights are cleared
         if not getattr(self, 'is_live_data_active', False):
+            self._clear_measurement_progress_ui()
             if hasattr(self, 'spectrum_tab'):
                 self.spectrum_tab.clear_highlights()
 
@@ -1490,6 +1550,573 @@ class GammaSpecApp(tk.Tk):
             
     def _open_fingerprint_manager(self):
         FingerprintEditorDialog(self, self)
+        
+    @staticmethod
+    def _format_duration_hms(seconds):
+        total = max(0, int(round(seconds)))
+        hours, rem = divmod(total, 3600)
+        minutes, secs = divmod(rem, 60)
+        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+    def _format_dose_value(self, dose_usv, unit):
+        if unit == "nSv":
+            return f"{dose_usv * 1000.0:.1f} nSv"
+        return f"{dose_usv:.4f} µSv"
+
+    def _clear_measurement_progress_ui(self):
+        self.meas_ctrl_active = False
+        self._meas_ui_state = None
+        if hasattr(self, 'stop_meas_btn'):
+            self.stop_meas_btn.config(state=tk.DISABLED)
+        if hasattr(self, 'results_panel'):
+            self.results_panel.hide_measurement_progress()
+
+    def _open_measurement_control(self):
+        if not self.bridge.is_connected:
+            messagebox.showwarning("Offline", "Please connect to a Radiacode detector first.")
+            return
+
+        cfg = self.meas_ctrl_config or {}
+        dialog = tk.Toplevel(self)
+        dialog.title("Measurement Control")
+        dialog.geometry("500x475")
+        dialog.transient(self)
+        dialog.grab_set()
+        dialog.configure(bg=self.theme_colors['card'])
+
+        frame = ttk.Frame(dialog, padding=14)
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(
+            frame,
+            text="Stop Limits (first enabled limit reached stops Live View)",
+            font=('Segoe UI', 9, 'bold'),
+        ).grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 8))
+
+        # --- Max Time ---
+        use_time_var = tk.BooleanVar(value=bool(cfg.get('max_time_sec')))
+        time_unit_var = tk.StringVar(value=cfg.get('time_unit', 'min'))
+        time_default = ""
+        if cfg.get('max_time_sec'):
+            div = {'s': 1.0, 'min': 60.0, 'h': 3600.0}.get(time_unit_var.get(), 60.0)
+            time_default = f"{cfg['max_time_sec'] / div:g}"
+        else:
+            time_default = "10"
+        time_val_var = tk.StringVar(value=time_default)
+
+        ttk.Checkbutton(frame, text="Max time:", variable=use_time_var).grid(row=1, column=0, sticky='w', pady=4)
+        time_entry = ttk.Entry(frame, textvariable=time_val_var, width=14)
+        time_entry.grid(row=1, column=1, sticky='w', padx=6, pady=4)
+        time_unit_cb = ttk.Combobox(frame, textvariable=time_unit_var, values=["s", "min", "h"], state="readonly", width=7)
+        time_unit_cb.grid(row=1, column=2, sticky='w', pady=4)
+
+        # --- Max Session Dose ---
+        use_dose_var = tk.BooleanVar(value=bool(cfg.get('max_dose_usv')))
+        default_dose_unit = cfg.get(
+            'dose_unit',
+            'nSv' if getattr(self.telemetry_tab, 'dose_unit_var', None) and self.telemetry_tab.dose_unit_var.get() == 'nSv/h' else 'µSv',
+        )
+        dose_unit_var = tk.StringVar(value=default_dose_unit)
+        if cfg.get('max_dose_usv'):
+            mult = 1000.0 if dose_unit_var.get() == 'nSv' else 1.0
+            dose_default = f"{cfg['max_dose_usv'] * mult:g}"
+        else:
+            dose_default = "50" if dose_unit_var.get() == 'nSv' else "0.05"
+        dose_val_var = tk.StringVar(value=dose_default)
+
+        ttk.Checkbutton(frame, text="Max session dose:", variable=use_dose_var).grid(row=2, column=0, sticky='w', pady=4)
+        dose_entry = ttk.Entry(frame, textvariable=dose_val_var, width=14)
+        dose_entry.grid(row=2, column=1, sticky='w', padx=6, pady=4)
+        dose_unit_cb = ttk.Combobox(frame, textvariable=dose_unit_var, values=["nSv", "µSv"], state="readonly", width=7)
+        dose_unit_cb.grid(row=2, column=2, sticky='w', pady=4)
+
+        # --- Max Total Counts ---
+        use_counts_var = tk.BooleanVar(value=bool(cfg.get('max_counts')))
+        counts_val_var = tk.StringVar(value=str(cfg['max_counts']) if cfg.get('max_counts') else "50000")
+
+        ttk.Checkbutton(frame, text="Max total counts:", variable=use_counts_var).grid(row=3, column=0, sticky='w', pady=4)
+        counts_entry = ttk.Entry(frame, textvariable=counts_val_var, width=14)
+        counts_entry.grid(row=3, column=1, sticky='w', padx=6, pady=4)
+        ttk.Label(frame, text="cts (spectrum sum)").grid(row=3, column=2, sticky='w', pady=4)
+
+        # --- Progress Bar Target ---
+        ttk.Label(frame, text="Progress bar variable:").grid(row=4, column=0, sticky='w', pady=(10, 4))
+        bar_var = tk.StringVar(value=cfg.get('bar_mode', 'Auto (highest %)'))
+        ttk.Combobox(
+            frame,
+            textvariable=bar_var,
+            values=["Auto (highest %)", "Time", "Session Dose", "Total Counts"],
+            state="readonly",
+            width=18,
+        ).grid(row=4, column=1, columnspan=2, sticky='w', padx=6, pady=(10, 4))
+
+        def _sync_limit_inputs(*_args):
+            time_entry.config(state="normal" if use_time_var.get() else "disabled")
+            time_unit_cb.config(state="readonly" if use_time_var.get() else "disabled")
+            dose_entry.config(state="normal" if use_dose_var.get() else "disabled")
+            dose_unit_cb.config(state="readonly" if use_dose_var.get() else "disabled")
+            counts_entry.config(state="normal" if use_counts_var.get() else "disabled")
+
+        for v in (use_time_var, use_dose_var, use_counts_var):
+            v.trace_add('write', _sync_limit_inputs)
+        _sync_limit_inputs()
+
+        # --- Completion Actions ---
+        ttk.Separator(frame, orient='horizontal').grid(row=5, column=0, columnspan=3, sticky='ew', pady=10)
+        ttk.Label(frame, text="On Completion", font=('Segoe UI', 9, 'bold')).grid(
+            row=6, column=0, columnspan=3, sticky='w', pady=(0, 4)
+        )
+
+        notify_var = tk.BooleanVar(value=cfg.get('notify', True))
+        ttk.Checkbutton(frame, text="Beep & show completion popup", variable=notify_var).grid(
+            row=7, column=0, columnspan=3, sticky='w', pady=2
+        )
+
+        autosave_spec_var = tk.BooleanVar(value=cfg.get('autosave_spectrum', False))
+        autosave_tel_var = tk.BooleanVar(value=cfg.get('autosave_telemetry', False))
+        autosave_peaks_var = tk.BooleanVar(value=cfg.get('autosave_peaks', False))
+
+        save_chk_row = ttk.Frame(frame)
+        save_chk_row.grid(row=8, column=0, columnspan=3, sticky='w', pady=2)
+        ttk.Label(save_chk_row, text="Auto-save:").pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Checkbutton(save_chk_row, text="Spectrum", variable=autosave_spec_var).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Checkbutton(save_chk_row, text="Telemetry", variable=autosave_tel_var).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Checkbutton(save_chk_row, text="Photopeaks", variable=autosave_peaks_var).pack(side=tk.LEFT)
+
+        fmt_row = ttk.Frame(frame)
+        fmt_row.grid(row=9, column=0, columnspan=3, sticky='w', pady=4)
+        ttk.Label(fmt_row, text="Output format:").pack(side=tk.LEFT)
+        file_ext_var = tk.StringVar(value=cfg.get('file_ext', '.csv'))
+        file_ext_cb = ttk.Combobox(
+            fmt_row,
+            textvariable=file_ext_var,
+            values=[".csv", ".txt"],
+            state="readonly",
+            width=7,
+        )
+        file_ext_cb.pack(side=tk.LEFT, padx=(6, 10))
+        ext_hint_lbl = ttk.Label(fmt_row, text="", font=('Segoe UI', 8, 'italic'))
+        ext_hint_lbl.pack(side=tk.LEFT)
+
+        dir_row = ttk.Frame(frame)
+        dir_row.grid(row=10, column=0, columnspan=3, sticky='ew', pady=4)
+        ttk.Label(dir_row, text="Folder:").pack(side=tk.LEFT)
+        save_dir_var = tk.StringVar(value=cfg.get('save_dir', self.meas_save_dir))
+        dir_entry = ttk.Entry(dir_row, textvariable=save_dir_var, width=30)
+        dir_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
+
+        def browse_dir():
+            chosen = filedialog.askdirectory(initialdir=save_dir_var.get() or os.getcwd(), parent=dialog)
+            if chosen:
+                save_dir_var.set(chosen)
+
+        dir_btn = ttk.Button(dir_row, text="Browse...", command=browse_dir, width=9)
+        dir_btn.pack(side=tk.LEFT)
+
+        prefix_row = ttk.Frame(frame)
+        prefix_row.grid(row=11, column=0, columnspan=3, sticky='ew', pady=2)
+        ttk.Label(prefix_row, text="File prefix:").pack(side=tk.LEFT)
+        prefix_var = tk.StringVar(value=cfg.get('file_prefix', 'measurement'))
+        prefix_entry = ttk.Entry(prefix_row, textvariable=prefix_var, width=22)
+        prefix_entry.pack(side=tk.LEFT, padx=5)
+
+        def _update_ext_hint(*_args):
+            ext = file_ext_var.get()
+            ext_hint_lbl.config(text=f"(<prefix>_YYYYMMDD_HHMMSS_*{ext})")
+
+        def _sync_save_inputs(*_args):
+            enabled = autosave_spec_var.get() or autosave_tel_var.get() or autosave_peaks_var.get()
+            st = "normal" if enabled else "disabled"
+            file_ext_cb.config(state="readonly" if enabled else "disabled")
+            dir_entry.config(state=st)
+            dir_btn.config(state=st)
+            prefix_entry.config(state=st)
+
+        file_ext_var.trace_add('write', _update_ext_hint)
+        autosave_spec_var.trace_add('write', _sync_save_inputs)
+        autosave_tel_var.trace_add('write', _sync_save_inputs)
+        autosave_peaks_var.trace_add('write', _sync_save_inputs)
+        _update_ext_hint()
+        _sync_save_inputs()
+
+        # --- Action Buttons ---
+        def on_start():
+            max_time_sec = None
+            max_dose_usv = None
+            max_counts = None
+
+            if use_time_var.get():
+                try:
+                    t_val = float(time_val_var.get())
+                except ValueError:
+                    messagebox.showerror("Invalid Input", "Max time must be a valid number.", parent=dialog)
+                    return
+                if t_val <= 0:
+                    messagebox.showerror("Invalid Input", "Max time must be greater than 0.", parent=dialog)
+                    return
+                mult = {'s': 1.0, 'min': 60.0, 'h': 3600.0}[time_unit_var.get()]
+                max_time_sec = t_val * mult
+
+            if use_dose_var.get():
+                try:
+                    d_val = float(dose_val_var.get())
+                except ValueError:
+                    messagebox.showerror("Invalid Input", "Max session dose must be a valid number.", parent=dialog)
+                    return
+                if d_val <= 0:
+                    messagebox.showerror("Invalid Input", "Max session dose must be greater than 0.", parent=dialog)
+                    return
+                max_dose_usv = d_val / 1000.0 if dose_unit_var.get() == 'nSv' else d_val
+
+            if use_counts_var.get():
+                try:
+                    c_val = int(round(float(counts_val_var.get())))
+                except ValueError:
+                    messagebox.showerror("Invalid Input", "Max total counts must be a valid integer.", parent=dialog)
+                    return
+                if c_val <= 0:
+                    messagebox.showerror("Invalid Input", "Max total counts must be greater than 0.", parent=dialog)
+                    return
+                max_counts = c_val
+
+            if max_time_sec is None and max_dose_usv is None and max_counts is None:
+                messagebox.showwarning(
+                    "No Limit Set",
+                    "Please enable and enter at least one stop limit before starting.",
+                    parent=dialog,
+                )
+                return
+
+            save_spec = bool(autosave_spec_var.get())
+            save_tel = bool(autosave_tel_var.get())
+            save_peaks = bool(autosave_peaks_var.get())
+            file_ext = file_ext_var.get() if file_ext_var.get() in (".csv", ".txt") else ".csv"
+            save_dir = save_dir_var.get().strip() or os.getcwd()
+            file_prefix = re.sub(r'[<>:"/\\|?*]+', '_', prefix_var.get().strip()) or "measurement"
+
+            if (save_spec or save_tel or save_peaks) and not os.path.isdir(save_dir):
+                messagebox.showerror("Invalid Folder", f"Output folder does not exist:\n{save_dir}", parent=dialog)
+                return
+
+            bar_mode = bar_var.get()
+            if bar_mode == "Time" and max_time_sec is None:
+                bar_mode = "Auto (highest %)"
+            elif bar_mode == "Session Dose" and max_dose_usv is None:
+                bar_mode = "Auto (highest %)"
+            elif bar_mode == "Total Counts" and max_counts is None:
+                bar_mode = "Auto (highest %)"
+
+            confirm = messagebox.askyesno(
+                "Confirm Reset & Start",
+                "Starting a controlled measurement will completely reset the detector spectrum "
+                "accumulation and clear live telemetry.\n\nDo you want to reset and start now?",
+                parent=dialog,
+            )
+            if not confirm:
+                return
+
+            new_cfg = {
+                'max_time_sec': max_time_sec,
+                'time_unit': time_unit_var.get(),
+                'max_dose_usv': max_dose_usv,
+                'dose_unit': dose_unit_var.get(),
+                'max_counts': max_counts,
+                'bar_mode': bar_mode,
+                'notify': bool(notify_var.get()),
+                'autosave_spectrum': save_spec,
+                'autosave_telemetry': save_tel,
+                'autosave_peaks': save_peaks,
+                'file_ext': file_ext,
+                'save_dir': save_dir,
+                'file_prefix': file_prefix,
+            }
+            self.meas_save_dir = save_dir
+            self._save_settings()
+            dialog.destroy()
+            self._start_controlled_measurement(new_cfg)
+
+        btn_row = ttk.Frame(frame)
+        btn_row.grid(row=12, column=0, columnspan=3, sticky='ew', pady=(14, 0))
+        ttk.Button(btn_row, text="Cancel", command=dialog.destroy).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(btn_row, text="Start measurement", style='Accent.TButton', command=on_start).pack(side=tk.RIGHT)
+
+        frame.columnconfigure(1, weight=1)
+
+    def _start_controlled_measurement(self, cfg):
+        """Resets hardware spectrum + live telemetry and launches auto-stopped Live View."""
+        if getattr(self, 'live_update_job', None):
+            self.after_cancel(self.live_update_job)
+            self.live_update_job = None
+
+        if not self.bridge.reset_spectrum():
+            messagebox.showerror(
+                "Reset Error",
+                "Failed to reset the detector spectrum memory. Measurement was not started.",
+            )
+            return
+
+        # Drain any stale pre-reset packets queued in the detector DATA_BUF
+        if self.bridge.is_connected and self.bridge.device is not None:
+            try:
+                self.bridge.device.data_buf()
+            except Exception:
+                pass
+
+        # Reset local spectrum buffers, plots, and live telemetry
+        self.time_var.set(1.0)
+        self.live_duration = 0.0
+        self.accumulation_time_sec = 0.0
+        self.df_sample = None
+        self.continuum = None
+        self.results_df = None
+        if hasattr(self, 'telemetry_tab'):
+            self.telemetry_tab.clear_data()
+        if hasattr(self, 'spectrum_tab'):
+            self.spectrum_tab.clear_highlights()
+            self.spectrum_tab.update_plot("Live Detector Feed", "None")
+        if hasattr(self, 'results_panel'):
+            self.results_panel.update_peaks()
+
+        self.meas_ctrl_config = cfg
+        self.meas_ctrl_active = True
+
+        self.is_live_polling = True
+        self.is_live_data_active = True
+        self.path_sample.set("Not Selected")
+        self.live_btn.config(text="Stop Live View")
+        if hasattr(self, 'stop_meas_btn'):
+            self.stop_meas_btn.config(state=tk.NORMAL)
+
+        # Show initial 0% progress + rotating radiation trefoil immediately
+        self._update_measurement_progress_ui(0.0, 0.0, 0, spinning=True)
+
+        # Short 300 ms settle delay after hardware spectrum_reset() before the first read
+        self.live_update_job = self.after(300, self._poll_hardware)
+
+    def _stop_controlled_measurement(self):
+        """Manually stops an active controlled measurement and triggers completion actions (auto-save + popup)."""
+        if not self.meas_ctrl_active:
+            return
+
+        elapsed_sec = float(getattr(self, 'live_duration', 0.0) or 0.0)
+        session_dose_usv = float(getattr(self.telemetry_tab, '_session_dose_usv', 0.0) or 0.0)
+        total_counts = (
+            int(self.df_sample['count'].sum())
+            if self.df_sample is not None and not self.df_sample.empty
+            else 0
+        )
+        self._complete_controlled_measurement(
+            "Stopped manually by user",
+            elapsed_sec,
+            session_dose_usv,
+            total_counts,
+            status_suffix=" [Stopped]",
+            popup_title="Measurement Stopped",
+        )
+
+    def _update_measurement_progress_ui(
+        self, elapsed_sec, session_dose_usv, total_counts, status_suffix="", spinning=False
+    ):
+        """Builds progress bar + secondary progressing metrics and pushes them to ResultsPanel."""
+        cfg = self.meas_ctrl_config
+        if not cfg:
+            return
+
+        max_t = cfg['max_time_sec']
+        max_d = cfg['max_dose_usv']
+        max_c = cfg['max_counts']
+
+        dose_unit = cfg.get('dose_unit', 'µSv')
+        if max_d is None and hasattr(self, 'telemetry_tab') and self.telemetry_tab.dose_unit_var.get() == 'nSv/h':
+            dose_unit = 'nSv'
+
+        pct_map = {}
+        if max_t is not None:
+            pct_map['time'] = min(100.0, (elapsed_sec / max_t) * 100.0)
+        if max_d is not None:
+            pct_map['dose'] = min(100.0, (session_dose_usv / max_d) * 100.0)
+        if max_c is not None:
+            pct_map['counts'] = min(100.0, (total_counts / max_c) * 100.0)
+
+        bar_mode = cfg.get('bar_mode', 'Auto (highest %)')
+        mode_to_key = {'Time': 'time', 'Session Dose': 'dose', 'Total Counts': 'counts'}
+        if bar_mode in mode_to_key and mode_to_key[bar_mode] in pct_map:
+            primary_key = mode_to_key[bar_mode]
+        else:
+            primary_key = max(pct_map, key=pct_map.get) if pct_map else 'time'
+
+        def _fmt_metric(key, include_pct=True):
+            if key == 'time':
+                cur = self._format_duration_hms(elapsed_sec)
+                if max_t is not None:
+                    lim = self._format_duration_hms(max_t)
+                    pct_s = f" ({pct_map['time']:.1f}%)" if include_pct else ""
+                    return f"Time: {cur} / {lim}{pct_s}"
+                return f"Time: {cur}"
+            elif key == 'dose':
+                cur = self._format_dose_value(session_dose_usv, dose_unit)
+                if max_d is not None:
+                    lim = self._format_dose_value(max_d, dose_unit)
+                    pct_s = f" ({pct_map['dose']:.1f}%)" if include_pct else ""
+                    return f"Session dose: {cur} / {lim}{pct_s}"
+                return f"Session dose: {cur}"
+            else:
+                if max_c is not None:
+                    pct_s = f" ({pct_map['counts']:.1f}%)" if include_pct else ""
+                    return f"Total counts: {total_counts:,} / {max_c:,} cts{pct_s}"
+                return f"Total counts: {total_counts:,} cts"
+
+        primary_pct = pct_map.get(primary_key, 0.0)
+        primary_text = _fmt_metric(primary_key, include_pct=True) + status_suffix
+        other_keys = [k for k in ('time', 'dose', 'counts') if k != primary_key]
+        secondary_text = "  |  ".join(_fmt_metric(k, include_pct=False) for k in other_keys)
+
+        self._meas_ui_state = {
+            'primary_text': primary_text,
+            'pct': primary_pct,
+            'secondary_text': secondary_text,
+            'spinning': bool(spinning),
+        }
+        if hasattr(self, 'notebook') and hasattr(self, 'map_tab'):
+            if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                self.results_panel.show_measurement_progress(**self._meas_ui_state)
+
+    def _check_measurement_control(self):
+        """Updates live progress UI and stops measurement if any configured limit is reached."""
+        cfg = self.meas_ctrl_config
+        if not cfg:
+            return False
+
+        elapsed_sec = float(getattr(self, 'live_duration', 0.0) or 0.0)
+        session_dose_usv = float(getattr(self.telemetry_tab, '_session_dose_usv', 0.0) or 0.0)
+        total_counts = (
+            int(self.df_sample['count'].sum())
+            if self.df_sample is not None and not self.df_sample.empty
+            else 0
+        )
+
+        hit_reasons = []
+        if cfg['max_time_sec'] is not None and elapsed_sec >= cfg['max_time_sec']:
+            hit_reasons.append(f"Time ({self._format_duration_hms(cfg['max_time_sec'])})")
+        if cfg['max_dose_usv'] is not None and session_dose_usv >= cfg['max_dose_usv']:
+            hit_reasons.append(
+                f"Session dose ({self._format_dose_value(cfg['max_dose_usv'], cfg['dose_unit'])})"
+            )
+        if cfg['max_counts'] is not None and total_counts >= cfg['max_counts']:
+            hit_reasons.append(f"Total counts ({cfg['max_counts']:,} cts)")
+
+        if hit_reasons:
+            self._complete_controlled_measurement(
+                ", ".join(hit_reasons), elapsed_sec, session_dose_usv, total_counts
+            )
+            return True
+
+        self._update_measurement_progress_ui(elapsed_sec, session_dose_usv, total_counts, spinning=True)
+        return False
+
+    def _complete_controlled_measurement(
+        self,
+        reason,
+        elapsed_sec,
+        session_dose_usv,
+        total_counts,
+        status_suffix=" [Completed]",
+        popup_title="Measurement Complete",
+    ):
+        """Freezes live acquisition upon completion or manual stop, auto-saves if requested, and notifies."""
+        cfg = self.meas_ctrl_config or {}
+        self.meas_ctrl_active = False
+
+        # Stop polling cleanly without erasing the frozen spectrum or telemetry
+        self.is_live_polling = False
+        self.live_btn.config(text="Start Live View")
+        if hasattr(self, 'stop_meas_btn'):
+            self.stop_meas_btn.config(state=tk.DISABLED)
+        if getattr(self, 'live_update_job', None):
+            self.after_cancel(self.live_update_job)
+            self.live_update_job = None
+
+        self.accumulation_time_sec = elapsed_sec
+        if elapsed_sec > 0:
+            self.time_var.set(round(elapsed_sec, 1))
+
+        # If Photopeaks auto-save is requested and Live Peak Eval was off, run one final peak pass
+        if cfg.get('autosave_peaks') and (
+            not self.live_peaks_var.get()
+            or self.results_df is None
+            or self.results_df.empty
+        ):
+            self._silent_run_analysis()
+
+        self._update_measurement_progress_ui(
+            elapsed_sec, session_dose_usv, total_counts, status_suffix=status_suffix, spinning=False
+        )
+
+        saved_files = []
+        save_errors = []
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        save_dir = cfg.get('save_dir', self.meas_save_dir)
+        prefix = cfg.get('file_prefix', 'measurement')
+        ext = cfg.get('file_ext', '.csv')
+        if not ext.startswith('.'):
+            ext = f".{ext}"
+
+        if cfg.get('autosave_spectrum'):
+            spec_path = os.path.join(save_dir, f"{prefix}_{stamp}_spectrum{ext}")
+            try:
+                self.results_panel.export_spectrum_to_path(spec_path)
+                saved_files.append(f"Spectrum   : {spec_path}")
+            except Exception as e:
+                save_errors.append(f"Spectrum auto-save failed: {e}")
+
+        if cfg.get('autosave_telemetry'):
+            tel_path = os.path.join(save_dir, f"{prefix}_{stamp}_telemetry{ext}")
+            try:
+                self.telemetry_tab.export_csv(tel_path)
+                saved_files.append(f"Telemetry  : {tel_path}")
+            except Exception as e:
+                save_errors.append(f"Telemetry auto-save failed: {e}")
+
+        if cfg.get('autosave_peaks'):
+            peaks_path = os.path.join(save_dir, f"{prefix}_{stamp}_peaks{ext}")
+            try:
+                self.results_panel.export_peaks_table_to_path(peaks_path)
+                saved_files.append(f"Photopeaks : {peaks_path}")
+            except Exception as e:
+                save_errors.append(f"Photopeaks auto-save skipped: {e}")
+
+        self.is_live_data_active = False
+
+        if cfg.get('notify', True):
+            try:
+                self.bell()
+            except Exception:
+                pass
+
+            dose_unit = cfg.get('dose_unit', 'µSv')
+            header_line = (
+                f"Measurement stopped: {reason}"
+                if popup_title == "Measurement Stopped"
+                else f"Target limit reached: {reason}"
+            )
+            msg_lines = [
+                header_line,
+                "",
+                f"Elapsed time : {self._format_duration_hms(elapsed_sec)}",
+                f"Session dose : {self._format_dose_value(session_dose_usv, dose_unit)}",
+                f"Total counts : {total_counts:,} cts",
+            ]
+            if saved_files:
+                msg_lines.append("")
+                msg_lines.append("Auto-saved:")
+                msg_lines.extend(saved_files)
+            if save_errors:
+                msg_lines.append("")
+                msg_lines.extend(save_errors)
+
+            messagebox.showinfo(popup_title, "\n".join(msg_lines))
+        elif save_errors:
+            messagebox.showerror("Auto-Save Error", "\n".join(save_errors))    
 
     def on_closing(self):
         if getattr(self, 'live_update_job', None):
@@ -1503,7 +2130,10 @@ class GammaSpecApp(tk.Tk):
         
         if hasattr(self, 'fingerprint_tab') and getattr(self.fingerprint_tab, '_zoom_job', None):
             self.after_cancel(self.fingerprint_tab._zoom_job)
-            
+        
+        if hasattr(self, 'results_panel'):
+            self.results_panel.stop_measurement_spinner()
+        
         if hasattr(self, 'bridge'):
             self.bridge.disconnect()
             

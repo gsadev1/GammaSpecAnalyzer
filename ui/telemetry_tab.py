@@ -148,9 +148,10 @@ class TelemetryTab(ttk.Frame):
         self.history['Temperature [°C]'].append(float(temp_val) if temp_val is not None else np.nan)
         self.history['Battery [%]'].append(float(batt_val) if batt_val is not None else np.nan)
 
-        self._redraw_plots()
+        if self.winfo_ismapped():
+            self._redraw_plots()
 
-    def _redraw_plots(self):
+    def _redraw_plots(self, force_draw=False):
         for ax in self.axs:
             ax.clear()
 
@@ -174,7 +175,10 @@ class TelemetryTab(ttk.Frame):
         if not self.history['Time']:
             self.axs[4].set_ylim(0, 105)
             self.fig.tight_layout(h_pad=0.35)
-            self.canvas.draw_idle()
+            if force_draw:
+                self.canvas.draw()
+            else:
+                self.canvas.draw_idle()
             return
 
         times = pd.to_datetime(self.history['Time'])
@@ -228,6 +232,11 @@ class TelemetryTab(ttk.Frame):
                 markersize=3,
                 label=f'Current temp. ({t_vals[-1]:.1f} °C)',
             )
+            t_min, t_max = float(np.min(t_vals)), float(np.max(t_vals))
+            if (t_max - t_min) < 1.0:
+                t_mid = 0.5 * (t_min + t_max)
+                self.axs[3].set_ylim(t_mid - 0.5, t_mid + 0.5)
+            self.axs[3].ticklabel_format(axis='y', style='plain', useOffset=False)
         else:
             self.axs[3].text(
                 0.5, 0.5, 'Waiting for temperature telemetry...',
@@ -273,6 +282,18 @@ class TelemetryTab(ttk.Frame):
         self.fig.tight_layout(h_pad=0.35)
         self.canvas.draw_idle()
 
+    def export_csv(self, path):
+        """Writes recorded telemetry history directly to disk (used by manual save & auto-save)."""
+        if not self.history['Time']:
+            raise ValueError("No telemetry data available to save.")
+
+        df = pd.DataFrame(self.history)
+        if path.endswith('.csv'):
+            df.to_csv(path, index=False)
+        else:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(df.to_string(index=False))
+
     def save_csv(self):
         if not self.history['Time']:
             return
@@ -284,21 +305,20 @@ class TelemetryTab(ttk.Frame):
         if not path:
             return
 
-        df = pd.DataFrame(self.history)
-        if path.endswith('.csv'):
-            df.to_csv(path, index=False)
-        else:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(df.to_string(index=False))
-
-        messagebox.showinfo("Saved", f"Telemetry data saved to {path}")
+        try:
+            self.export_csv(path)
+            messagebox.showinfo("Saved", f"Telemetry data saved to {path}")
+        except Exception as e:
+            messagebox.showerror("Save Error", f"Failed to save telemetry:\n{str(e)}")
 
     def clear_data(self):
         for k in self.history:
             self.history[k].clear()
         self._session_dose_usv = 0.0
         self._last_tick_time = None
-        self._redraw_plots()
+        self._redraw_plots(force_draw=True)
+        if hasattr(self, 'nav_toolbar'):
+            self.nav_toolbar.update()
 
     def apply_theme(self):
         self._apply_current_theme_colors()
