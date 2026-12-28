@@ -97,12 +97,22 @@ class SpectrumTab(ttk.Frame):
         self._cursor_marker = None
         self._cursor_annot = None
         self._cursor_snap_px = None
+        
+        # Live-update artist cache
+        self._live_spec_line = None
+        self._live_bg_line = None
+        self._live_cont_line = None
+        self._live_legend_spec_text = None
+        self._live_state_key = None
+        self._live_default_xlim = None
+        self._live_user_zoomed = False
 
         self._create_layout()
         self._connect_zoom_callbacks()
         self.canvas.mpl_connect('draw_event', self._on_canvas_draw)
         self.canvas.mpl_connect('motion_notify_event', self._on_mouse_move)
         self.canvas.mpl_connect('axes_leave_event', self._on_mouse_leave)
+        self.canvas.mpl_connect('resize_event', self._on_canvas_resize)
 
     def _create_layout(self):
         self.fig, self.ax = plt.subplots(figsize=(10, 6), constrained_layout=True)
@@ -212,13 +222,41 @@ class SpectrumTab(ttk.Frame):
             self.draw_peak_annotations(expand_y=False)
             self.canvas.draw_idle()
             self._connect_zoom_callbacks()
+            
+    def _set_layout_frozen(self, frozen):
+        """Pauses Matplotlib's constrained_layout solver during steady-state live frames."""
+        if not hasattr(self.fig, 'set_layout_engine'):
+            return
+        try:
+            current = self.fig.get_layout_engine()
+            if frozen and current is not None:
+                self.fig.set_layout_engine('none')
+            elif not frozen and current is None:
+                self.fig.set_layout_engine('constrained')
+        except Exception:
+            pass
+
+    def _on_canvas_resize(self, event):
+        self._set_layout_frozen(False)
+
+    def _invalidate_live_cache(self):
+        self._live_spec_line = None
+        self._live_bg_line = None
+        self._live_cont_line = None
+        self._live_legend_spec_text = None
+        self._live_state_key = None
+        self._live_default_xlim = None
+        self._live_user_zoomed = False
 
     def update_plot(self, sample_name, bg_name):
         if self._zoom_job is not None:
             self.after_cancel(self._zoom_job)
             self._zoom_job = None
         self._disconnect_zoom_callbacks()
+        self._invalidate_live_cache()
+        self._set_layout_frozen(False)
         self.ax.clear()
+
         tc = self.controller.theme_colors
         fig_bg = tc['card']
         ax_bg = tc['plot_bg']
@@ -239,22 +277,21 @@ class SpectrumTab(ttk.Frame):
 
         is_energy = self.xscale_var.get() == "Energy [keV]"
         x_data = self.controller.df_sample['energy'].values[:-1] if is_energy else self.controller.df_sample['channel'].values[:-1]
-
         raw_y_sample = self.controller.df_sample['count'].values[:-1].astype(float)
-        
+
         # Static background curve plot
         p_b = getattr(self.controller, 'path_bg', None)
         bg_path_valid = p_b and "Not Selected" not in p_b.get() and os.path.exists(p_b.get())
-        
+
         if self.controller.df_bg is not None and not self.controller.df_bg.empty and (not self.controller.is_live_data_active or bg_path_valid):
             raw_y_bg = self.controller.df_bg['count'].values[:-1].astype(float)
-            
+
             # Ensure background array length matches live/sample spectrum to prevent dimension mismatch crashes
             if len(raw_y_bg) > len(raw_y_sample):
                 raw_y_bg = raw_y_bg[:len(raw_y_sample)]
             elif len(raw_y_bg) < len(raw_y_sample):
                 raw_y_bg = np.pad(raw_y_bg, (0, len(raw_y_sample) - len(raw_y_bg)), mode='constant')
-                
+
             has_bg = not np.all(raw_y_bg == 0)
             if not has_bg:
                 bg_name = "None Loaded"
@@ -274,59 +311,91 @@ class SpectrumTab(ttk.Frame):
                     raw_y_bg = np.maximum(savgol_filter(raw_y_bg, win, 2), 0)
 
         raw_max = float(np.max(raw_y_sample)) if len(raw_y_sample) > 0 else 1.0
-        if raw_max == 0: raw_max = 1.0 
+        if raw_max == 0:
+            raw_max = 1.0
         norm_factor = 1.0 / raw_max if self.norm_y_var.get() else 1.0
-        
+
         y_sample = raw_y_sample * norm_factor
         if self.controller.is_live_data_active:
             dur = getattr(self.controller, 'live_duration', 0.0)
             display_name = f"Live Detector Feed (Acc. Time: {dur:.1f} s)"
         else:
             display_name = sample_name + get_chem_suffix(sample_name)
-        
-        self.ax.step(x_data, y_sample, where='mid', label=f"Spectrum: {display_name}", color=self.spec_color_var.get(), lw=1.2, zorder=3)
-        
-        if self.show_bg_var.get() and has_bg:
+
+        self._live_spec_line, = self.ax.step(
+            x_data, y_sample, where='mid',
+            label=f"Spectrum: {display_name}",
+            color=self.spec_color_var.get(), lw=1.2, zorder=3,
+        )
+
+        show_bg_active = bool(self.show_bg_var.get() and has_bg)
+        if show_bg_active:
             y_bg = raw_y_bg * norm_factor
-            self.ax.step(x_data, y_bg, where='mid', label=f"Background: {bg_name}", color=self.bg_color_var.get(), lw=1.0, alpha=0.7, zorder=1)
-        
-        if self.show_cont_var.get() and self.controller.continuum is not None:
+            self._live_bg_line, = self.ax.step(
+                x_data, y_bg, where='mid',
+                label=f"Background: {bg_name}",
+                color=self.bg_color_var.get(), lw=1.0, alpha=0.7, zorder=1,
+            )
+
+        show_cont_active = bool(self.show_cont_var.get() and self.controller.continuum is not None)
+        if show_cont_active:
             min_len = min(len(self.controller.continuum[:-1]), len(raw_y_sample))
-            
-            # SNIP continuum
-            base_bg_added = self.controller.continuum[:-1][:min_len].astype(float)
-                
-            # Apply the exact same Savitzky-Golay smoothing window so it contours cleanly with y_sample
-            if smooth_val > 0 and win >= 3:
-                base_bg_added = np.maximum(savgol_filter(base_bg_added, win, 2), 0)
-                
-            self.ax.step(x_data[:min_len], base_bg_added * norm_factor, where='mid', label="Compton continuum", color=self.cont_color_var.get(), lw=1.2, linestyle=self.cont_style_var.get(), zorder=2)
-            
-        self.ax.set_xlim(0, x_data[-1] if len(x_data) > 0 else 1024)
-        
+            if min_len > 0:
+                base_bg_added = self.controller.continuum[:-1][:min_len].astype(float)
+                if smooth_val > 0 and win >= 3 and win <= len(base_bg_added):
+                    base_bg_added = np.maximum(savgol_filter(base_bg_added, win, 2), 0)
+                self._live_cont_line, = self.ax.step(
+                    x_data[:min_len], base_bg_added * norm_factor, where='mid',
+                    label="Compton continuum",
+                    color=self.cont_color_var.get(), lw=1.2,
+                    linestyle=self.cont_style_var.get(), zorder=2,
+                )
+            else:
+                show_cont_active = False
+
+        x_end = float(x_data[-1]) if len(x_data) > 0 else 1024.0
+        self.ax.set_xlim(0, x_end)
+
         if self.yscale_var.get() == "Logarithmic":
             self.ax.set_yscale('log')
-            self.ax.set_ylim(1.0 * norm_factor if not self.norm_y_var.get() else (1.0 / raw_max), np.max(y_sample) * 15 if len(y_sample) > 0 and np.max(y_sample) > 0 else 10)
-            self.ax.set_ylabel(r"$\mathrm{\log(N/N_{max})}$ - norm. log counts [-]" if self.norm_y_var.get() else r"$\mathrm{\log N}$ - log counts [-]", fontsize=11)
+            self.ax.set_ylim(
+                1.0 * norm_factor if not self.norm_y_var.get() else (1.0 / raw_max),
+                np.max(y_sample) * 15 if len(y_sample) > 0 and np.max(y_sample) > 0 else 10,
+            )
+            self.ax.set_ylabel(
+                r"$\mathrm{\log(N/N_{max})}$ - norm. log counts [-]"
+                if self.norm_y_var.get()
+                else r"$\mathrm{\log N}$ - log counts [-]",
+                fontsize=11,
+            )
         else:
             self.ax.set_yscale('linear')
             self.ax.set_ylim(0, np.max(y_sample) * 1.1 if len(y_sample) > 0 and np.max(y_sample) > 0 else 10)
-            self.ax.set_ylabel(r"$\mathrm{N/N_{max}}$ - norm. counts [-]" if self.norm_y_var.get() else r"$\mathrm{N}$ - counts [-]", fontsize=11)
-        
+            self.ax.set_ylabel(
+                r"$\mathrm{N/N_{max}}$ - norm. counts [-]"
+                if self.norm_y_var.get()
+                else r"$\mathrm{N}$ - counts [-]",
+                fontsize=11,
+            )
+
         if is_energy:
             self.ax.set_xlabel("$E$ - energy [keV]", fontsize=11)
         else:
             self.ax.set_xlabel("$x$ - channel number [-]", fontsize=11)
-            
+
         self.ax.grid(True, which='both', color=text_fg, alpha=grid_alpha)
         canonical_title = self.controller._generate_master_plot_title()
         self.ax.set_title(canonical_title, fontsize=12, fontweight='bold', pad=10, color=text_fg)
-        
+
         self.draw_peak_annotations(expand_y=True)
         leg = self.ax.legend(loc='upper right', fontsize=10, facecolor=fig_bg, edgecolor=text_fg)
         if leg:
-            for text in leg.get_texts(): text.set_color(text_fg)
-            
+            leg_texts = leg.get_texts()
+            for text in leg_texts:
+                text.set_color(text_fg)
+            if leg_texts:
+                self._live_legend_spec_text = leg_texts[0]
+
         # Cache plotted bin centers/heights and build cursor artists
         self._cursor_x = np.asarray(x_data, dtype=float)
         self._cursor_y = np.asarray(y_sample, dtype=float)
@@ -335,12 +404,181 @@ class SpectrumTab(ttk.Frame):
         self._cursor_is_norm = bool(self.norm_y_var.get())
         self._cursor_is_smoothed = (smooth_val > 0 and win >= 3)
         self._init_cursor_artists()
-                
+
+        self._live_default_xlim = (0.0, x_end)
+        self._live_user_zoomed = False
+        if self.controller.is_live_data_active:
+            self._live_state_key = (
+                is_energy,
+                self.yscale_var.get(),
+                bool(self.norm_y_var.get()),
+                show_bg_active,
+                bg_name if show_bg_active else None,
+                show_cont_active,
+                self.spec_color_var.get(),
+                self.bg_color_var.get(),
+                self.cont_color_var.get(),
+                self.cont_style_var.get(),
+                canonical_title,
+                len(x_data),
+                round(x_end, 1),
+                bool(self.controller.is_dark_theme),
+                tc.get('card'),
+                tc.get('plot_bg'),
+                tc.get('fg'),
+            )
+
         self.canvas.draw()
         if hasattr(self, 'toolbar'):
             self.toolbar.update()
             self.toolbar.push_current()
         self._connect_zoom_callbacks()
+
+    def update_live_plot(self, bg_name="None Loaded"):
+        """Fast in-place live spectrum update (Level 2): avoids ax.clear(), legend rebuilds, and layout thrash."""
+        if (
+            self.controller.df_sample is None
+            or not self.controller.is_live_data_active
+            or self._live_spec_line is None
+            or self._live_spec_line.axes is not self.ax
+        ):
+            self.update_plot("Live Detector Feed", bg_name)
+            return
+
+        is_energy = self.xscale_var.get() == "Energy [keV]"
+        x_data = self.controller.df_sample['energy'].values[:-1] if is_energy else self.controller.df_sample['channel'].values[:-1]
+        raw_y_sample = self.controller.df_sample['count'].values[:-1].astype(float)
+
+        p_b = getattr(self.controller, 'path_bg', None)
+        bg_path_valid = p_b and "Not Selected" not in p_b.get() and os.path.exists(p_b.get())
+        if self.controller.df_bg is not None and not self.controller.df_bg.empty and bg_path_valid:
+            raw_y_bg = self.controller.df_bg['count'].values[:-1].astype(float)
+            if len(raw_y_bg) > len(raw_y_sample):
+                raw_y_bg = raw_y_bg[:len(raw_y_sample)]
+            elif len(raw_y_bg) < len(raw_y_sample):
+                raw_y_bg = np.pad(raw_y_bg, (0, len(raw_y_sample) - len(raw_y_bg)), mode='constant')
+            has_bg = not np.all(raw_y_bg == 0)
+            if not has_bg:
+                bg_name = "None Loaded"
+        else:
+            raw_y_bg = None
+            has_bg = False
+            bg_name = "None Loaded"
+
+        show_bg_active = bool(self.show_bg_var.get() and has_bg)
+        show_cont_active = bool(
+            self.show_cont_var.get()
+            and self.controller.continuum is not None
+            and min(len(self.controller.continuum[:-1]), len(raw_y_sample)) > 0
+        )
+        tc = self.controller.theme_colors
+        canonical_title = self.controller._generate_master_plot_title()
+        x_end = float(x_data[-1]) if len(x_data) > 0 else 1024.0
+
+        state_key = (
+            is_energy,
+            self.yscale_var.get(),
+            bool(self.norm_y_var.get()),
+            show_bg_active,
+            bg_name if show_bg_active else None,
+            show_cont_active,
+            self.spec_color_var.get(),
+            self.bg_color_var.get(),
+            self.cont_color_var.get(),
+            self.cont_style_var.get(),
+            canonical_title,
+            len(x_data),
+            round(x_end, 1),
+            bool(self.controller.is_dark_theme),
+            tc.get('card'),
+            tc.get('plot_bg'),
+            tc.get('fg'),
+        )
+
+        # Any structural change (scale, color, toggles, calibration, theme, title) triggers a clean full rebuild
+        if state_key != self._live_state_key:
+            self.update_plot("Live Detector Feed", bg_name)
+            return
+
+        smooth_val = int(self.smooth_var.get())
+        win = smooth_val * 2 + 1
+        if smooth_val > 0:
+            if win > len(raw_y_sample) - 1:
+                win = len(raw_y_sample) - 1 if (len(raw_y_sample) - 1) % 2 != 0 else len(raw_y_sample) - 2
+            if win >= 3:
+                raw_y_sample = np.maximum(savgol_filter(raw_y_sample, win, 2), 0)
+                if show_bg_active and self.norm_y_var.get() and raw_y_bg is not None:
+                    raw_y_bg = np.maximum(savgol_filter(raw_y_bg, win, 2), 0)
+
+        raw_max = float(np.max(raw_y_sample)) if len(raw_y_sample) > 0 else 1.0
+        if raw_max == 0:
+            raw_max = 1.0
+        norm_factor = 1.0 / raw_max if self.norm_y_var.get() else 1.0
+        y_sample = raw_y_sample * norm_factor
+
+        # 1. Update Line2D curves
+        self._live_spec_line.set_data(x_data, y_sample)
+
+        if show_bg_active and self.norm_y_var.get() and self._live_bg_line is not None and raw_y_bg is not None:
+            self._live_bg_line.set_data(x_data, raw_y_bg * norm_factor)
+
+        if show_cont_active and self._live_cont_line is not None:
+            min_len = min(len(self.controller.continuum[:-1]), len(raw_y_sample))
+            base_bg_added = self.controller.continuum[:-1][:min_len].astype(float)
+            if smooth_val > 0 and win >= 3 and win <= len(base_bg_added):
+                base_bg_added = np.maximum(savgol_filter(base_bg_added, win, 2), 0)
+            self._live_cont_line.set_data(x_data[:min_len], base_bg_added * norm_factor)
+
+        # 2. Update legend accumulation-time string
+        if self._live_legend_spec_text is not None:
+            dur = getattr(self.controller, 'live_duration', 0.0)
+            self._live_legend_spec_text.set_text(f"Spectrum: Live Detector Feed (Acc. Time: {dur:.1f} s)")
+
+        # 3. Adjust y-limits only when necessary (and never override active user zoom)
+        ylim_changed = False
+        if not self._live_user_zoomed:
+            cur_ymin, cur_ymax = self.ax.get_ylim()
+            max_y = float(np.max(y_sample)) if len(y_sample) > 0 else 0.0
+            self._disconnect_zoom_callbacks()
+            if self.yscale_var.get() == "Logarithmic":
+                target_ymin = 1.0 * norm_factor if not self.norm_y_var.get() else (1.0 / raw_max)
+                target_ymax = max_y * 15.0 if max_y > 0 else 10.0
+                if (
+                    max_y * 2.5 > cur_ymax
+                    or cur_ymax > max(target_ymax * 3.0, 20.0)
+                    or abs(cur_ymin - target_ymin) > max(target_ymin * 0.05, 1e-12)
+                ):
+                    self.ax.set_ylim(target_ymin, target_ymax)
+                    ylim_changed = True
+            else:
+                target_ymax = max_y * 1.15 if max_y > 0 else 10.0
+                if max_y > cur_ymax * 0.92 or cur_ymax > max(target_ymax * 1.8, 15.0):
+                    self.ax.set_ylim(0.0, target_ymax)
+                    ylim_changed = True
+            self._connect_zoom_callbacks()
+
+        # 4. Refresh peak annotations only when peaks exist, need clearing, or overlay needs y-rescaling
+        has_peaks = self.controller.results_df is not None and not self.controller.results_df.empty
+        has_overlay = self.overlay_group_var.get() != "None"
+        if has_peaks or self.peak_artists or (has_overlay and ylim_changed):
+            pre_ylim = self.ax.get_ylim()
+            self._disconnect_zoom_callbacks()
+            self.draw_peak_annotations(expand_y=not self._live_user_zoomed)
+            self._connect_zoom_callbacks()
+            if self.ax.get_ylim() != pre_ylim:
+                ylim_changed = True
+
+        # 5. Keep interactive cursor arrays fresh
+        self._cursor_x = np.asarray(x_data, dtype=float)
+        self._cursor_y = np.asarray(y_sample, dtype=float)
+        self._cursor_is_energy = is_energy
+        self._cursor_is_log = (self.yscale_var.get() == "Logarithmic")
+        self._cursor_is_norm = bool(self.norm_y_var.get())
+        self._cursor_is_smoothed = (smooth_val > 0 and win >= 3)
+
+        # 6. Skip constrained_layout solver on steady ticks and paint asynchronously
+        self._set_layout_frozen(not ylim_changed)
+        self.canvas.draw_idle()
 
     def _connect_zoom_callbacks(self):
         self._disconnect_zoom_callbacks()
@@ -360,6 +598,14 @@ class SpectrumTab(ttk.Frame):
     def on_zoom_pan(self, event_ax):
         if self.controller.df_sample is None:
             return
+        if self._live_default_xlim is not None:
+            xmin, xmax = self.ax.get_xlim()
+            dx = max(self._live_default_xlim[1] - self._live_default_xlim[0], 1e-6)
+            at_default_x = (
+                abs(xmin - self._live_default_xlim[0]) <= 0.005 * dx
+                and abs(xmax - self._live_default_xlim[1]) <= 0.005 * dx
+            )
+            self._live_user_zoomed = not at_default_x
         self._hide_cursor()
         if self._zoom_job is not None:
             self.after_cancel(self._zoom_job)
@@ -370,6 +616,7 @@ class SpectrumTab(ttk.Frame):
         if self.controller.df_sample is None:
             return
         self._disconnect_zoom_callbacks()
+        self._set_layout_frozen(False)
         self.draw_peak_annotations(expand_y=False)
 
         tree = self.controller.results_panel.tree

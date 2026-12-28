@@ -1168,8 +1168,8 @@ class GammaSpecApp(tk.Tk):
         # Repaint Interactive Spectrum only while it is the active visible tab
         if self.df_sample is not None and hasattr(self, 'spectrum_tab') and self.spectrum_tab.winfo_ismapped():
             p_b = getattr(self, 'path_bg', None)
-            bg_name = os.path.basename(p_b.get()) if p_b and "Not Selected" not in p_b.get() else "None"
-            self.spectrum_tab.update_plot("Live Detector Feed", bg_name)
+            bg_name = os.path.basename(p_b.get()) if p_b and "Not Selected" not in p_b.get() else "None Loaded"
+            self.spectrum_tab.update_live_plot(bg_name)
 
         if self.meas_ctrl_active:
             if self._check_measurement_control():
@@ -1330,7 +1330,7 @@ class GammaSpecApp(tk.Tk):
             if self._meas_ui_state is not None:
                 self.results_panel.show_measurement_progress(**self._meas_ui_state)
             if current_tab == self.notebook.index(self.telemetry_tab):
-                self.telemetry_tab._redraw_plots()
+                self.telemetry_tab._update_live_plots()
             elif current_tab == self.notebook.index(self.spectrum_tab) and self.df_sample is not None:
                 self._force_update_plot()
 

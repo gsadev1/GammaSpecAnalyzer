@@ -27,120 +27,129 @@ def _install_databuf_patch():
         if getattr(orig_decode, '_gammaspec_patched', False):
             return
 
+        last_diag_ts = [0.0]
+
         def _decode_rc110(br, base_time, ignore_errors=True):
             ret = []
             next_seq = None
+            stop_reason = None
             while br.size() >= 7:
                 seq, eid, gid, ts_offset = br.unpack('<BBBi')
                 dt = base_time + datetime.timedelta(milliseconds=ts_offset * 10)
                 if next_seq is not None and next_seq != seq:
+                    stop_reason = f'seq jump at eid={eid} gid={gid} (expect {next_seq}, got {seq}, rem={br.size()}B)'
                     if not ignore_errors:
-                        print(f'seq jump while processing {eid=} {gid=}, expect:{next_seq}, got:{seq} {br.size()=}')
+                        print(f'DATA_BUF {stop_reason}')
                     break
 
                 next_seq = (seq + 1) % 256
-                if eid == 0 and gid == 0:  # GRP_RealTimeData (16-byte payload on RC-110 / FW 4.15+)
-                    count_rate, dose_rate, count_rate_err, dose_rate_err, flags, rt_flags = br.unpack('<ffHHHH')
-                    ret.append(
-                        db_mod.RealTimeData(
-                            dt=dt,
-                            count_rate=count_rate,
-                            count_rate_err=count_rate_err / 10,
-                            dose_rate=dose_rate,
-                            dose_rate_err=dose_rate_err / 10,
-                            flags=flags,
-                            real_time_flags=rt_flags,
+                try:
+                    if eid == 0 and gid == 0:  # GRP_RealTimeData (16-byte payload on RC-110 / FW 4.15+)
+                        count_rate, dose_rate, count_rate_err, dose_rate_err, flags, rt_flags = br.unpack('<ffHHHH')
+                        ret.append(
+                            db_mod.RealTimeData(
+                                dt=dt,
+                                count_rate=count_rate,
+                                count_rate_err=count_rate_err / 10,
+                                dose_rate=dose_rate,
+                                dose_rate_err=dose_rate_err / 10,
+                                flags=flags,
+                                real_time_flags=rt_flags,
+                            )
                         )
-                    )
-                elif eid == 0 and gid == 1:  # GRP_RawData
-                    count_rate, dose_rate = br.unpack('<ff')
-                    ret.append(db_mod.RawData(dt=dt, count_rate=count_rate, dose_rate=dose_rate))
-                elif eid == 0 and gid == 2:  # GRP_DoseRateDB
-                    count, count_rate, dose_rate, dose_rate_err, flags = br.unpack('<IffHH')
-                    ret.append(
-                        db_mod.DoseRateDB(
-                            dt=dt,
-                            count=count,
-                            count_rate=count_rate,
-                            dose_rate=dose_rate,
-                            dose_rate_err=dose_rate_err / 10,
-                            flags=flags,
+                    elif eid == 0 and gid == 1:  # GRP_RawData
+                        count_rate, dose_rate = br.unpack('<ff')
+                        ret.append(db_mod.RawData(dt=dt, count_rate=count_rate, dose_rate=dose_rate))
+                    elif eid == 0 and gid == 2:  # GRP_DoseRateDB
+                        count, count_rate, dose_rate, dose_rate_err, flags = br.unpack('<IffHH')
+                        ret.append(
+                            db_mod.DoseRateDB(
+                                dt=dt,
+                                count=count,
+                                count_rate=count_rate,
+                                dose_rate=dose_rate,
+                                dose_rate_err=dose_rate_err / 10,
+                                flags=flags,
+                            )
                         )
-                    )
-                elif eid == 0 and gid == 3:  # GRP_RareData
-                    duration, dose, temperature, charge_level, flags = br.unpack('<IfHHH')
-                    ret.append(
-                        db_mod.RareData(
-                            dt=dt,
-                            duration=duration,
-                            dose=dose,
-                            temperature=(temperature - 2000) / 100,
-                            charge_level=charge_level / 100,
-                            flags=flags,
+                    elif eid == 0 and gid == 3:  # GRP_RareData
+                        duration, dose, temperature, charge_level, flags = br.unpack('<IfHHH')
+                        ret.append(
+                            db_mod.RareData(
+                                dt=dt,
+                                duration=duration,
+                                dose=dose,
+                                temperature=(temperature - 2000) / 100,
+                                charge_level=charge_level / 100,
+                                flags=flags,
+                            )
                         )
-                    )
-                elif eid == 0 and gid == 4:  # GRP_UserData / GRP_DoseCounter
-                    try:
+                    elif eid == 0 and gid == 4:  # GRP_UserData / GRP_DoseCounter
                         br.unpack('<IffHH')
-                    except ValueError as e:
-                        if not ignore_errors:
-                            raise e
-                        break
-                elif eid == 0 and gid == 5:  # Schedule
-                    br.unpack('<IffHH')
-                elif eid == 0 and gid == 6:  # GRP_AccelData
-                    br.unpack('<HHH')
-                elif eid == 0 and gid == 7:  # GRP_Event
-                    event, event_param1, flags = br.unpack('<BBH')
-                    try:
-                        ev_id = db_mod.EventId(event)
-                    except ValueError:
-                        ev_id = event
-                    ret.append(
-                        db_mod.Event(
-                            dt=dt,
-                            event=ev_id,
-                            event_param1=event_param1,
-                            flags=flags,
+                    elif eid == 0 and gid == 5:  # Schedule
+                        br.unpack('<IffHH')
+                    elif eid == 0 and gid == 6:  # GRP_AccelData
+                        br.unpack('<HHH')
+                    elif eid == 0 and gid == 7:  # GRP_Event
+                        event, event_param1, flags = br.unpack('<BBH')
+                        try:
+                            ev_id = db_mod.EventId(event)
+                        except ValueError:
+                            ev_id = event
+                        ret.append(
+                            db_mod.Event(
+                                dt=dt,
+                                event=ev_id,
+                                event_param1=event_param1,
+                                flags=flags,
+                            )
                         )
-                    )
-                elif eid == 0 and gid == 8:  # GRP_RawCountRate
-                    br.unpack('<fH')
-                elif eid == 0 and gid == 9:  # GRP_RawDoseRate
-                    br.unpack('<fH')
-                elif eid == 1 and gid == 1:
-                    samples_num, _ = br.unpack('<HI')
-                    br.unpack(f'<{8 * samples_num}x')
-                elif eid == 1 and gid == 2:
-                    samples_num, _ = br.unpack('<HI')
-                    br.unpack(f'<{16 * samples_num}x')
-                elif eid == 1 and gid == 3:
-                    samples_num, _ = br.unpack('<HI')
-                    br.unpack(f'<{14 * samples_num}x')
-                else:
+                    elif eid == 0 and gid == 8:  # GRP_RawCountRate
+                        br.unpack('<fH')
+                    elif eid == 0 and gid == 9:  # GRP_RawDoseRate
+                        br.unpack('<fH')
+                    elif eid == 1 and gid == 1:
+                        samples_num, _ = br.unpack('<HI')
+                        br.unpack(f'<{8 * samples_num}x')
+                    elif eid == 1 and gid == 2:
+                        samples_num, _ = br.unpack('<HI')
+                        br.unpack(f'<{16 * samples_num}x')
+                    elif eid == 1 and gid == 3:
+                        samples_num, _ = br.unpack('<HI')
+                        br.unpack(f'<{14 * samples_num}x')
+                    else:
+                        stop_reason = f'unknown eid={eid} gid={gid} (rem={br.size()}B)'
+                        if not ignore_errors:
+                            print(f'DATA_BUF {stop_reason}')
+                        break
+                except ValueError as e:
+                    stop_reason = f'unpack error at eid={eid} gid={gid} ({e}, rem={br.size()}B)'
                     if not ignore_errors:
-                        print(f'Unknown eid:{eid} gid:{gid}')
+                        raise e
                     break
-            return ret
+
+            return ret, stop_reason
 
         def _smart_decode(br, base_time, ignore_errors=True):
             raw = br.data()
-            try:
-                res_patched = _decode_rc110(br, base_time, ignore_errors=ignore_errors)
-                if br.size() < 7:
-                    return res_patched
-                rem_patched = br.size()
-            except ValueError:
-                res_patched = []
-                rem_patched = len(raw)
+            res_patched, stop_reason = _decode_rc110(br, base_time, ignore_errors=ignore_errors)
+            if br.size() < 7:
+                return res_patched
+            rem_patched = br.size()
 
             # Fallback for older firmware / models using 15-byte RealTimeData (<ffHHHB)
             try:
                 buf_orig = type(br)(raw)
                 res_orig = orig_decode(buf_orig, base_time, ignore_errors=ignore_errors)
-                return res_orig if buf_orig.size() < rem_patched else res_patched
+                if buf_orig.size() < rem_patched:
+                    return res_orig
             except ValueError:
-                return res_patched
+                pass
+
+            if stop_reason and (time.monotonic() - last_diag_ts[0]) >= 30.0:
+                last_diag_ts[0] = time.monotonic()
+                print(f"DATA_BUF partial decode notice: {stop_reason}")
+            return res_patched
 
         _smart_decode._gammaspec_patched = True
         db_mod.decode_VS_DATA_BUF = _smart_decode
@@ -169,6 +178,7 @@ class DetectorBridge:
     def __init__(self):
         self.device = None
         self._io_lock = threading.RLock()
+        self._conn_token = 0
         self.is_connected = False
         self.connection_type = None
         self._last_temp_poll = 0.0
@@ -212,8 +222,10 @@ class DetectorBridge:
                 if self._is_connected_device_zero():
                     self.disconnect()
                     return False, UNSUPPORTED_ZERO_MSG
+                self._conn_token += 1
                 self._prime_telemetry_cache()
-                return True, "USB Connection Successful"
+                self._schedule_raredata_prime(self._conn_token)
+                return True, "USB connection successful"
             except Exception as e:
                 self.disconnect()
                 if "No backend available" in str(e) or "find" in str(e).lower() or "NoneType" in str(e) or "access denied" in str(e).lower():
@@ -236,7 +248,9 @@ class DetectorBridge:
                 if self._is_connected_device_zero():
                     self.disconnect()
                     return False, UNSUPPORTED_ZERO_MSG
+                self._conn_token += 1
                 self._prime_telemetry_cache()
+                self._schedule_raredata_prime(self._conn_token)
                 return True, "Bluetooth connection successful"
             except Exception as e:
                 self.disconnect()
@@ -246,6 +260,7 @@ class DetectorBridge:
         """Cleanly closes either a BLE GATT session or a USB connection."""
         with self._io_lock:
             self.is_connected = False
+            self._conn_token += 1
             if self.device is not None:
                 try:
                     self.device.close()
@@ -334,26 +349,43 @@ class DetectorBridge:
                 self.disconnect()
                 return None, 0.0
         
-    def _prime_telemetry_cache(self):
-        """Drains initial DATA_BUF on connect so connect-time RareData and uncertainties are cached."""
+    def _ingest_databuf_items(self, data):
+        """Parses a DATA_BUF batch into (cps, dose) while always preserving RareData and uncertainties."""
+        cps, dose = None, None
+        if not data:
+            return cps, dose
+
+        for item in data:
+            if hasattr(item, 'count_rate'):
+                cps = float(item.count_rate)
+            if hasattr(item, 'dose_rate'):
+                dose = float(item.dose_rate) * 10000.0  # R/h -> uSv/h
+            if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
+                self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
+            if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
+                self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
+
+            if type(item).__name__ == 'RareData':
+                self._telemetry_cache['battery'] = float(item.charge_level)
+                self._telemetry_cache['temperature'] = float(item.temperature)
+                self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
+                self._telemetry_cache['dose_duration'] = int(item.duration)
+
+        return cps, dose
+
+    def _prime_telemetry_cache(self, max_chunks=3):
+        """Drains initial DATA_BUF chunks on connect so connect-time RareData and uncertainties are cached."""
         with self._io_lock:
             if not self.is_connected or self.device is None:
                 return
-        
             try:
-                data = self.device.data_buf()
-                if data:
-                    for item in data:
-                        if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
-                            self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
-                        if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
-                            self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
-    
-                        if type(item).__name__ == 'RareData':
-                            self._telemetry_cache['battery'] = float(item.charge_level)
-                            self._telemetry_cache['temperature'] = float(item.temperature)
-                            self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0
-                            self._telemetry_cache['dose_duration'] = int(item.duration)
+                for _ in range(max_chunks):
+                    data = self.device.data_buf()
+                    if not data:
+                        break
+                    self._ingest_databuf_items(data)
+                    if self._telemetry_cache['battery'] is not None:
+                        break
             except Exception as e:
                 print(f"Initial Telemetry Prime Notice: {e}")
 
@@ -372,41 +404,45 @@ class DetectorBridge:
                 print(f"Temperature Read Error: {e}")
                 return None
 
+    def _schedule_raredata_prime(self, conn_token):
+        """Non-blocking follow-up prime to catch connect-time RareData that arrives 1-3 s after handshake."""
+        if self._telemetry_cache['battery'] is not None:
+            return
+
+        def _worker():
+            for delay in (1.5, 2.0):
+                time.sleep(delay)
+                with self._io_lock:
+                    if (
+                        not self.is_connected
+                        or self.device is None
+                        or self._conn_token != conn_token
+                        or self._telemetry_cache['battery'] is not None
+                    ):
+                        return
+                self._prime_telemetry_cache(max_chunks=2)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def fetch_live_telemetry(self):
         """Fetches CPS, dose rate, relative uncertainties (%), periodic temperature (10 s), and cached RareData."""
         with self._io_lock:
             if not self.is_connected or self.device is None:
                 return None
-        
+
             try:
-                cps, dose = None, None
                 data = self.device.data_buf()
-                if data:
-                    for item in data:
-                        if hasattr(item, 'count_rate'):
-                            cps = float(item.count_rate)
-                        if hasattr(item, 'dose_rate'):
-                            dose = float(item.dose_rate) * 10000.0  # R/h -> uSv/h
-                        if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
-                            self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
-                        if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
-                            self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
-    
-                        if type(item).__name__ == 'RareData':
-                            self._telemetry_cache['battery'] = float(item.charge_level)
-                            self._telemetry_cache['temperature'] = float(item.temperature)
-                            self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
-                            self._telemetry_cache['dose_duration'] = int(item.duration)
-    
+                cps, dose = self._ingest_databuf_items(data)
+
                 if self._last_temp_poll == 0.0 or (time.monotonic() - self._last_temp_poll) >= 10.0:
                     self.read_temperature()
-    
+
                 self._telemetry_fail_count = 0
-    
+
                 # Skip emitting a tick if data_buf() carried no rate packet, preventing false 0.0 drops
                 if cps is None and dose is None:
                     return None
-    
+
                 return {
                     'cps': cps if cps is not None else 0.0,
                     'dose_rate': dose if dose is not None else 0.0,
@@ -433,12 +469,16 @@ class DetectorBridge:
                 return False
             
     def drain_data_buf(self):
-        """Safely drains any pending pre-reset packets from DATA_BUF under the I/O lock."""
+        """Flushes pre-reset rate packets from DATA_BUF while preserving any RareData and uncertainties."""
         with self._io_lock:
             if not self.is_connected or self.device is None:
                 return
             try:
-                self.device.data_buf()
+                for _ in range(3):
+                    data = self.device.data_buf()
+                    if not data:
+                        break
+                    self._ingest_databuf_items(data)
             except Exception:
                 pass
 
