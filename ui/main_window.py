@@ -13,6 +13,7 @@ from PIL import Image, ImageTk
 
 from core.peak_analyzer import (
     load_spectrum_file,
+    parse_xml_spectrum_metadata,
     compute_peaks,
     snip_bg,
     apply_activity,
@@ -677,12 +678,28 @@ class GammaSpecApp(tk.Tk):
             messagebox.showerror("Reset Error", "Failed to clear the detector spectrum memory.")
             
     def _parse_and_apply_header_metadata(self, filepath: str):
-        """Scans the metadata header of an imported CSV/TXT file and safely updates UI controls."""
+        """Scans the metadata header of an imported CSV/TXT/XML/N42 file and safely updates UI controls."""
         if not os.path.exists(filepath):
             return
 
         try:
             self._last_parsed_sample_path = filepath
+
+            if filepath.lower().endswith(('.xml', '.n42')):
+                meta = parse_xml_spectrum_metadata(filepath)
+                model_val = meta.get('detector_model')
+                if model_val and str(model_val).upper() != "UNKNOWN":
+                    self.detector_model = model_val
+                    self.apply_model_fwhm_preset(model_val, is_offline_manual=True)
+
+                sec_val = meta.get('accumulation_time_sec')
+                if sec_val is not None and sec_val > 0:
+                    self.accumulation_time_sec = float(sec_val)
+                    self.time_var.set(round(float(sec_val), 2))
+
+                self.update_idletasks()
+                return
+
             with open(filepath, 'r', encoding='utf-8-sig', errors='ignore') as f:
                 for line in f:
                     line = line.strip().lstrip('\ufeff')
@@ -694,7 +711,7 @@ class GammaSpecApp(tk.Tk):
 
                     line_lower = line.lower()
 
-                    # 1. Extract detector model -> Update hardware preset in main window
+                    # 1. Extract detector model -> update hardware preset in main window
                     if "detector model" in line_lower:
                         parts = line.split(":", 1)
                         if len(parts) > 1:
@@ -761,11 +778,18 @@ class GammaSpecApp(tk.Tk):
         transport = self.bridge.connection_type or "USB"
         if telemetry:
             status_color = "#1E90FF" if transport == "Bluetooth" else "green"
+            
+            d_err = telemetry.get('dose_rate_err_pct')
+            c_err = telemetry.get('cps_err_pct')
+            d_err_str = f" (±{d_err:.1f}%)" if d_err is not None else ""
+            c_err_str = f" (±{c_err:.1f}%)" if c_err is not None else ""
+
             parts = [
                 f"Status: Online O ({transport})",
-                f"Dose rate: {telemetry['dose_rate']:.4f} µSv/h",
-                f"Count rate: {telemetry['cps']:.1f} cps",
+                f"Dose rate: {telemetry['dose_rate']:.4f} µSv/h{d_err_str}",
+                f"Count rate: {telemetry['cps']:.1f} cps{c_err_str}",
             ]
+            
             if telemetry.get('temperature') is not None:
                 parts.append(f"Temp: {telemetry['temperature']:.1f} °C")
             if telemetry.get('battery') is not None:
@@ -1030,6 +1054,8 @@ class GammaSpecApp(tk.Tk):
                     if 'cal_cw_color' in d: self.cal_tab.cal_cw_color_var.set(d['cal_cw_color'])
                     if 'cal_log_y' in d: self.cal_tab.cal_log_y_var.set(d['cal_log_y'])
                     if 'cal_show_cursor' in d: self.cal_tab.show_cursor_var.set(d['cal_show_cursor'])
+                    if 'telemetry_show_uncertainty' in d:
+                        self.telemetry_tab.show_uncertainty_var.set(d['telemetry_show_uncertainty'])
                     if 'smooth_val' in d: 
                         self.spectrum_tab.smooth_var.set(d['smooth_val'])
                         self.spectrum_tab.smooth_val_label.config(text=str(int(d['smooth_val'])))
@@ -1058,6 +1084,7 @@ class GammaSpecApp(tk.Tk):
             'cal_pts_color': self.cal_tab.cal_pts_color_var.get(), 'cal_cw_color': self.cal_tab.cal_cw_color_var.get(),
             'cal_log_y': self.cal_tab.cal_log_y_var.get(),
             'cal_show_cursor': self.cal_tab.show_cursor_var.get(),
+            'telemetry_show_uncertainty': self.telemetry_tab.show_uncertainty_var.get(),
             'smooth_val': self.spectrum_tab.smooth_var.get(), 'overlay_group': self.spectrum_tab.overlay_group_var.get(),
             'xscale_var': self.spectrum_tab.xscale_var.get(),
             'show_cursor': self.spectrum_tab.show_cursor_var.get(),
@@ -1090,7 +1117,15 @@ class GammaSpecApp(tk.Tk):
             self._force_update_plot()
 
     def _browse_sample(self):
-        self._set_path(self.path_sample, [("Spectrum Files", "*.csv;*.txt"), ("CSV Files", "*.csv"), ("Text Files", "*.txt")])
+        self._set_path(
+            self.path_sample,
+            [
+                ("Spectrum Files", "*.csv;*.txt;*.xml;*.n42"),
+                ("CSV Files", "*.csv"),
+                ("Text Files", "*.txt"),
+                ("XML / N42 Files", "*.xml;*.n42"),
+            ],
+        )
         if self.path_sample.get() != "Not Selected":
             if self.is_live_polling:
                 self._toggle_live_view()
@@ -1118,7 +1153,15 @@ class GammaSpecApp(tk.Tk):
         return False
 
     def _browse_bg(self):
-        self._set_path(self.path_bg, [("Spectrum Files", "*.csv;*.txt"), ("CSV Files", "*.csv"), ("Text Files", "*.txt")])
+        self._set_path(
+            self.path_bg,
+            [
+                ("Spectrum Files", "*.csv;*.txt;*.xml;*.n42"),
+                ("CSV Files", "*.csv"),
+                ("Text Files", "*.txt"),
+                ("XML / N42 Files", "*.xml;*.n42"),
+            ],
+        )
         if self.path_bg.get() != "Not Selected" and os.path.exists(self.path_bg.get()):
             self._load_background_file()
             self._force_update_plot()
