@@ -25,6 +25,13 @@ class TelemetryTab(ttk.Frame):
         self._session_dose_usv = 0.0
         self._last_tick_time = None
 
+        # Live-update artist cache
+        self._live_artists = {}
+        self._live_state_key = None
+        self._home_xlim = None
+        self._last_auto_xlim = None
+        self._resize_job = None
+
         self._create_layout()
 
     def _create_layout(self):
@@ -63,7 +70,7 @@ class TelemetryTab(ttk.Frame):
         )
         cb_unit.pack(side=tk.LEFT, padx=5)
         cb_unit.bind("<<ComboboxSelected>>", lambda e: self._redraw_plots())
-        
+
         self.show_uncertainty_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             toolbar_frame,
@@ -77,12 +84,37 @@ class TelemetryTab(ttk.Frame):
 
         self.canvas = FigureCanvasTkAgg(self.fig, master=self)
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+        self.canvas.mpl_connect('resize_event', self._on_canvas_resize)
 
         self.nav_toolbar = NavigationToolbar2Tk(self.canvas, self)
         self.nav_toolbar.update()
         self.nav_toolbar.pack(fill=tk.X, side=tk.BOTTOM)
 
         self.apply_theme()
+
+    def _on_canvas_resize(self, _event):
+        if self._resize_job is not None:
+            try:
+                self.after_cancel(self._resize_job)
+            except Exception:
+                pass
+        self._resize_job = self.after(100, self._refit_layout)
+
+    def _refit_layout(self):
+        self._resize_job = None
+        if not self.winfo_exists():
+            return
+        try:
+            self.fig.tight_layout(h_pad=0.35)
+            self.canvas.draw_idle()
+        except Exception:
+            pass
+
+    def _invalidate_live_cache(self):
+        self._live_artists.clear()
+        self._live_state_key = None
+        self._home_xlim = None
+        self._last_auto_xlim = None
 
     def _get_theme_colors(self):
         if hasattr(self.controller, 'theme_colors'):
@@ -131,6 +163,116 @@ class TelemetryTab(ttk.Frame):
                 for text in leg.get_texts():
                     text.set_color(text_fg)
 
+    @staticmethod
+    def _set_padded_ylim(ax, y_min, y_max, clamp_zero=True):
+        """Sets clean y-limits with 5% headroom without triggering singular-limit warnings."""
+        y_min = float(y_min)
+        y_max = float(y_max)
+        span = y_max - y_min
+        if span <= 0.0:
+            pad = max(abs(y_max) * 0.05, 1e-4)
+        else:
+            pad = span * 0.05
+        lo = max(0.0, y_min - pad) if clamp_zero else (y_min - pad)
+        hi = y_max + pad
+        if hi <= lo:
+            hi = lo + 1e-4
+        ax.set_ylim(lo, hi)
+
+    def _is_user_zoomed(self):
+        """Returns True if the user zoomed/panned away from the auto-scrolling x-limits."""
+        if self._last_auto_xlim is None:
+            return False
+        cur = self.axs[0].get_xlim()
+        tol = 1e-9
+        # If user clicked Home, Matplotlib restores _home_xlim -> resume live auto-scrolling
+        if self._home_xlim is not None:
+            if abs(cur[0] - self._home_xlim[0]) <= tol and abs(cur[1] - self._home_xlim[1]) <= tol:
+                return False
+        return (
+            abs(cur[0] - self._last_auto_xlim[0]) > tol
+            or abs(cur[1] - self._last_auto_xlim[1]) > tol
+        )
+
+    def _compute_plot_payload(self):
+        """Prepares scaled telemetry arrays, rolling averages, uncertainty envelopes, and structural state key."""
+        tc = self._get_theme_colors()
+        current_unit = self.dose_unit_var.get()
+        scale_factor = 1000.0 if current_unit == "nSv/h" else 1.0
+        accum_unit = "nSv" if current_unit == "nSv/h" else "µSv"
+
+        times = pd.to_datetime(self.history['Time'])
+        dose_arr = np.asarray(self.history['H - effective dose rate [µSv/h]'], dtype=float) * scale_factor
+        count_arr = np.asarray(self.history['A - count rate [count/s]'], dtype=float)
+        dose_err_arr = np.asarray(self.history['H - dose rate uncertainty [%]'], dtype=float)
+        count_err_arr = np.asarray(self.history['A - count rate uncertainty [%]'], dtype=float)
+        session_arr = np.asarray(self.history['Session dose [µSv]'], dtype=float) * scale_factor
+        temp_arr = np.asarray(self.history['Temperature [°C]'], dtype=float)
+        batt_arr = np.asarray(self.history['Battery [%]'], dtype=float)
+
+        try:
+            window_s = int(self.avg_window_var.get())
+        except (ValueError, AttributeError, tk.TclError):
+            window_s = 5
+
+        dose_smooth = None
+        count_smooth = None
+        if window_s > 1:
+            df = pd.DataFrame({'Dose': dose_arr, 'Count': count_arr}, index=times)
+            df_smooth = df.rolling(f'{window_s} s', min_periods=1).mean()
+            dose_smooth = df_smooth['Dose'].to_numpy(dtype=float)
+            count_smooth = df_smooth['Count'].to_numpy(dtype=float)
+
+        show_unc = bool(self.show_uncertainty_var.get())
+        valid_d_err = ~np.isnan(dose_err_arr)
+        valid_c_err = ~np.isnan(count_err_arr)
+        has_d_err = bool(show_unc and np.any(valid_d_err))
+        has_c_err = bool(show_unc and np.any(valid_c_err))
+
+        valid_temp = ~np.isnan(temp_arr)
+        valid_batt = ~np.isnan(batt_arr)
+        has_temp = bool(np.any(valid_temp))
+        has_batt = bool(np.any(valid_batt))
+
+        state_key = (
+            current_unit,
+            window_s if window_s > 1 else 1,
+            has_d_err,
+            has_c_err,
+            has_temp,
+            has_batt,
+            bool(getattr(self.controller, 'is_dark_theme', False)),
+            tc.get('card'),
+            tc.get('plot_bg'),
+            tc.get('fg'),
+        )
+
+        return {
+            'tc': tc,
+            'current_unit': current_unit,
+            'accum_unit': accum_unit,
+            'times': times,
+            'dose_arr': dose_arr,
+            'count_arr': count_arr,
+            'dose_smooth': dose_smooth,
+            'count_smooth': count_smooth,
+            'window_s': window_s,
+            'dose_err_arr': dose_err_arr,
+            'count_err_arr': count_err_arr,
+            'valid_d_err': valid_d_err,
+            'valid_c_err': valid_c_err,
+            'has_d_err': has_d_err,
+            'has_c_err': has_c_err,
+            'session_arr': session_arr,
+            'temp_arr': temp_arr,
+            'valid_temp': valid_temp,
+            'has_temp': has_temp,
+            'batt_arr': batt_arr,
+            'valid_batt': valid_batt,
+            'has_batt': has_batt,
+            'state_key': state_key,
+        }
+
     def update_telemetry(self, data_dict):
         now = datetime.now()
         dose_rate = float(data_dict.get('dose_rate', 0.0) or 0.0)
@@ -163,9 +305,11 @@ class TelemetryTab(ttk.Frame):
         self.history['Battery [%]'].append(float(batt_val) if batt_val is not None else np.nan)
 
         if self.winfo_ismapped():
-            self._redraw_plots()
+            self._update_live_plots()
 
     def _redraw_plots(self, force_draw=False):
+        """Full 5-subplot rebuild (first tick, clear, settings/theme change, or sensor arrival)."""
+        self._invalidate_live_cache()
         for ax in self.axs:
             ax.clear()
 
@@ -176,7 +320,6 @@ class TelemetryTab(ttk.Frame):
         fig_bg = tc.get('card', '#ffffff')
 
         current_unit = self.dose_unit_var.get()
-        scale_factor = 1000.0 if current_unit == "nSv/h" else 1.0
         accum_unit = "nSv" if current_unit == "nSv/h" else "µSv"
 
         # Always keep axis labels visible even when cleared
@@ -195,78 +338,73 @@ class TelemetryTab(ttk.Frame):
                 self.canvas.draw_idle()
             return
 
-        times = pd.to_datetime(self.history['Time'])
-        dose_raw = [d * scale_factor for d in self.history['H - effective dose rate [µSv/h]']]
-        count_raw = self.history['A - count rate [count/s]']
-        dose_err_arr = np.array(self.history['H - dose rate uncertainty [%]'], dtype=float)
-        count_err_arr = np.array(self.history['A - count rate uncertainty [%]'], dtype=float)
-        session_dose = [d * scale_factor for d in self.history['Session dose [µSv]']]
-        temp_arr = np.array(self.history['Temperature [°C]'], dtype=float)
-        batt_arr = np.array(self.history['Battery [%]'], dtype=float)
-
-        try:
-            window_s = int(self.avg_window_var.get())
-        except (ValueError, AttributeError, tk.TclError):
-            window_s = 5
+        p = self._compute_plot_payload()
+        times = p['times']
+        dose_arr = p['dose_arr']
+        count_arr = p['count_arr']
+        window_s = p['window_s']
 
         # --- Plot 1 & 2: Effective Dose Rate & Count Rate ---
         if window_s > 1:
-            df = pd.DataFrame({'Dose': dose_raw, 'Count': count_raw}, index=times)
-            df_smooth = df.rolling(f'{window_s} s', min_periods=1).mean()
-
-            self.axs[0].plot(times, dose_raw, color='red', alpha=0.3, linewidth=1, label='Raw data')
-            self.axs[0].plot(times, df_smooth['Dose'], color='red', linewidth=2, label=f'{window_s} s avg.')
-
-            self.axs[1].plot(times, count_raw, color='blue', alpha=0.3, linewidth=1, label='Raw data')
-            self.axs[1].plot(times, df_smooth['Count'], color='blue', linewidth=2, label=f'{window_s} s avg.')
+            self._live_artists['dose_raw'], = self.axs[0].plot(
+                times, dose_arr, color='red', alpha=0.3, linewidth=1, zorder=2, label='Raw data'
+            )
+            self._live_artists['dose_avg'], = self.axs[0].plot(
+                times, p['dose_smooth'], color='red', linewidth=2, zorder=3, label=f'{window_s} s avg.'
+            )
+            self._live_artists['count_raw'], = self.axs[1].plot(
+                times, count_arr, color='blue', alpha=0.3, linewidth=1, zorder=2, label='Raw data'
+            )
+            self._live_artists['count_avg'], = self.axs[1].plot(
+                times, p['count_smooth'], color='blue', linewidth=2, zorder=3, label=f'{window_s} s avg.'
+            )
         else:
-            self.axs[0].plot(times, dose_raw, color='red', linewidth=2, label='Raw data')
-            self.axs[1].plot(times, count_raw, color='blue', linewidth=2, label='Raw data')
-            
-        if self.show_uncertainty_var.get():
-            dose_arr = np.array(dose_raw, dtype=float)
-            valid_d_err = ~np.isnan(dose_err_arr)
-            if np.any(valid_d_err):
-                d_lo = np.maximum(0.0, dose_arr * (1.0 - dose_err_arr / 100.0))
-                d_hi = dose_arr * (1.0 + dose_err_arr / 100.0)
-                last_d_err = dose_err_arr[valid_d_err][-1]
-                self.axs[0].fill_between(
-                    times, d_lo, d_hi,
-                    where=valid_d_err,
-                    color='red', alpha=0.15, linewidth=0,
-                    label=f'Uncertainty (±{last_d_err:.1f} %)',
-                )
+            self._live_artists['dose_raw'], = self.axs[0].plot(
+                times, dose_arr, color='red', linewidth=2, zorder=3, label='Raw data'
+            )
+            self._live_artists['count_raw'], = self.axs[1].plot(
+                times, count_arr, color='blue', linewidth=2, zorder=3, label='Raw data'
+            )
 
-            count_arr = np.array(count_raw, dtype=float)
-            valid_c_err = ~np.isnan(count_err_arr)
-            if np.any(valid_c_err):
-                c_lo = np.maximum(0.0, count_arr * (1.0 - count_err_arr / 100.0))
-                c_hi = count_arr * (1.0 + count_err_arr / 100.0)
-                last_c_err = count_err_arr[valid_c_err][-1]
-                self.axs[1].fill_between(
-                    times, c_lo, c_hi,
-                    where=valid_c_err,
-                    color='blue', alpha=0.15, linewidth=0,
-                    label=f'Uncertainty (±{last_c_err:.1f} %)',
-                )
+        if p['has_d_err']:
+            d_lo = np.maximum(0.0, dose_arr * (1.0 - p['dose_err_arr'] / 100.0))
+            d_hi = dose_arr * (1.0 + p['dose_err_arr'] / 100.0)
+            last_d_err = p['dose_err_arr'][p['valid_d_err']][-1]
+            self._live_artists['dose_unc_poly'] = self.axs[0].fill_between(
+                times, d_lo, d_hi,
+                where=p['valid_d_err'],
+                color='red', alpha=0.15, linewidth=0, zorder=1,
+                label=f'Uncertainty (±{last_d_err:.1f} %)',
+            )
+
+        if p['has_c_err']:
+            c_lo = np.maximum(0.0, count_arr * (1.0 - p['count_err_arr'] / 100.0))
+            c_hi = count_arr * (1.0 + p['count_err_arr'] / 100.0)
+            last_c_err = p['count_err_arr'][p['valid_c_err']][-1]
+            self._live_artists['count_unc_poly'] = self.axs[1].fill_between(
+                times, c_lo, c_hi,
+                where=p['valid_c_err'],
+                color='blue', alpha=0.15, linewidth=0, zorder=1,
+                label=f'Uncertainty (±{last_c_err:.1f} %)',
+            )
 
         # --- Plot 3: Cumulative Session Dose ---
-        dose_fmt = f"{session_dose[-1]:.1f}" if accum_unit == "nSv" else f"{session_dose[-1]:.4f}"
-        self.axs[2].plot(
+        session_arr = p['session_arr']
+        dose_fmt = f"{session_arr[-1]:.1f}" if accum_unit == "nSv" else f"{session_arr[-1]:.4f}"
+        self._live_artists['session_line'], = self.axs[2].plot(
             times,
-            session_dose,
+            session_arr,
             color='#16a34a',
             linewidth=2,
             label=f'Session dose ({dose_fmt} {accum_unit})',
         )
 
         # --- Plot 4: Device Temperature ---
-        valid_temp = ~np.isnan(temp_arr)
-        if np.any(valid_temp):
-            t_times = times[valid_temp]
-            t_vals = temp_arr[valid_temp]
-            marker = 'o' if len(t_vals) < 15 else None
-            self.axs[3].plot(
+        if p['has_temp']:
+            t_times = times[p['valid_temp']]
+            t_vals = p['temp_arr'][p['valid_temp']]
+            marker = 'o' if len(t_vals) < 15 else 'None'
+            self._live_artists['temp_line'], = self.axs[3].plot(
                 t_times,
                 t_vals,
                 color='#f97316',
@@ -288,12 +426,11 @@ class TelemetryTab(ttk.Frame):
             )
 
         # --- Plot 5: Battery Level ---
-        valid_batt = ~np.isnan(batt_arr)
-        if np.any(valid_batt):
-            b_times = times[valid_batt]
-            b_vals = batt_arr[valid_batt]
-            marker = 'o' if len(b_vals) < 15 else None
-            self.axs[4].plot(
+        if p['has_batt']:
+            b_times = times[p['valid_batt']]
+            b_vals = p['batt_arr'][p['valid_batt']]
+            marker = 'o' if len(b_vals) < 15 else 'None'
+            self._live_artists['batt_line'], = self.axs[4].plot(
                 b_times,
                 b_vals,
                 color='#a855f7',
@@ -318,11 +455,162 @@ class TelemetryTab(ttk.Frame):
                 leg = ax.legend(loc='upper left', fontsize='x-small')
                 leg.get_frame().set_facecolor(fig_bg)
                 leg.get_frame().set_edgecolor(text_fg)
-                for text in leg.get_texts():
+                leg_texts = leg.get_texts()
+                for text in leg_texts:
                     text.set_color(text_fg)
+                if i == 0 and p['has_d_err'] and leg_texts:
+                    self._live_artists['dose_unc_leg_text'] = leg_texts[-1]
+                elif i == 1 and p['has_c_err'] and leg_texts:
+                    self._live_artists['count_unc_leg_text'] = leg_texts[-1]
+                elif i == 2 and leg_texts:
+                    self._live_artists['session_leg_text'] = leg_texts[0]
+                elif i == 3 and p['has_temp'] and leg_texts:
+                    self._live_artists['temp_leg_text'] = leg_texts[0]
+                elif i == 4 and p['has_batt'] and leg_texts:
+                    self._live_artists['batt_leg_text'] = leg_texts[0]
 
         self.fig.autofmt_xdate()
         self.fig.tight_layout(h_pad=0.35)
+
+        self._live_state_key = p['state_key']
+        self._home_xlim = self.axs[0].get_xlim()
+        self._last_auto_xlim = self._home_xlim
+
+        if hasattr(self, 'nav_toolbar'):
+            self.nav_toolbar.update()
+            self.nav_toolbar.push_current()
+
+        if force_draw:
+            self.canvas.draw()
+        else:
+            self.canvas.draw_idle()
+
+    def _update_live_plots(self):
+        """Fast Level 2 in-place update across all 5 telemetry subplots."""
+        if not self.history['Time']:
+            self._redraw_plots()
+            return
+
+        p = self._compute_plot_payload()
+        dose_line = self._live_artists.get('dose_raw')
+        if (
+            self._live_state_key != p['state_key']
+            or dose_line is None
+            or dose_line.axes is not self.axs[0]
+        ):
+            self._redraw_plots()
+            return
+
+        times = p['times']
+        dose_arr = p['dose_arr']
+        count_arr = p['count_arr']
+        user_zoomed = self._is_user_zoomed()
+
+        # 1. Update Dose Rate & Count Rate lines (+ optional uncertainty bands)
+        self._live_artists['dose_raw'].set_data(times, dose_arr)
+        self._live_artists['count_raw'].set_data(times, count_arr)
+        if p['window_s'] > 1:
+            self._live_artists['dose_avg'].set_data(times, p['dose_smooth'])
+            self._live_artists['count_avg'].set_data(times, p['count_smooth'])
+
+        d_min = float(np.min(dose_arr))
+        d_max = float(np.max(dose_arr))
+        if p['has_d_err']:
+            d_lo = np.maximum(0.0, dose_arr * (1.0 - p['dose_err_arr'] / 100.0))
+            d_hi = dose_arr * (1.0 + p['dose_err_arr'] / 100.0)
+            old_poly = self._live_artists.get('dose_unc_poly')
+            if old_poly is not None:
+                try:
+                    old_poly.remove()
+                except Exception:
+                    pass
+            self._live_artists['dose_unc_poly'] = self.axs[0].fill_between(
+                times, d_lo, d_hi,
+                where=p['valid_d_err'],
+                color='red', alpha=0.15, linewidth=0, zorder=1,
+                label='_nolegend_',
+            )
+            last_d_err = p['dose_err_arr'][p['valid_d_err']][-1]
+            leg_txt = self._live_artists.get('dose_unc_leg_text')
+            if leg_txt is not None:
+                leg_txt.set_text(f'Uncertainty (±{last_d_err:.1f} %)')
+            d_min = min(d_min, float(np.nanmin(d_lo[p['valid_d_err']])))
+            d_max = max(d_max, float(np.nanmax(d_hi[p['valid_d_err']])))
+
+        c_min = float(np.min(count_arr))
+        c_max = float(np.max(count_arr))
+        if p['has_c_err']:
+            c_lo = np.maximum(0.0, count_arr * (1.0 - p['count_err_arr'] / 100.0))
+            c_hi = count_arr * (1.0 + p['count_err_arr'] / 100.0)
+            old_poly = self._live_artists.get('count_unc_poly')
+            if old_poly is not None:
+                try:
+                    old_poly.remove()
+                except Exception:
+                    pass
+            self._live_artists['count_unc_poly'] = self.axs[1].fill_between(
+                times, c_lo, c_hi,
+                where=p['valid_c_err'],
+                color='blue', alpha=0.15, linewidth=0, zorder=1,
+                label='_nolegend_',
+            )
+            last_c_err = p['count_err_arr'][p['valid_c_err']][-1]
+            leg_txt = self._live_artists.get('count_unc_leg_text')
+            if leg_txt is not None:
+                leg_txt.set_text(f'Uncertainty (±{last_c_err:.1f} %)')
+            c_min = min(c_min, float(np.nanmin(c_lo[p['valid_c_err']])))
+            c_max = max(c_max, float(np.nanmax(c_hi[p['valid_c_err']])))
+
+        # 2. Update Session Dose
+        session_arr = p['session_arr']
+        self._live_artists['session_line'].set_data(times, session_arr)
+        accum_unit = p['accum_unit']
+        dose_fmt = f"{session_arr[-1]:.1f}" if accum_unit == "nSv" else f"{session_arr[-1]:.4f}"
+        if 'session_leg_text' in self._live_artists:
+            self._live_artists['session_leg_text'].set_text(f'Session dose ({dose_fmt} {accum_unit})')
+
+        # 3. Update Device Temperature
+        t_vals = None
+        if p['has_temp'] and 'temp_line' in self._live_artists:
+            t_times = times[p['valid_temp']]
+            t_vals = p['temp_arr'][p['valid_temp']]
+            t_line = self._live_artists['temp_line']
+            t_line.set_data(t_times, t_vals)
+            t_line.set_marker('o' if len(t_vals) < 15 else 'None')
+            if 'temp_leg_text' in self._live_artists:
+                self._live_artists['temp_leg_text'].set_text(f'Current temp. ({t_vals[-1]:.1f} °C)')
+
+        # 4. Update Battery Level
+        if p['has_batt'] and 'batt_line' in self._live_artists:
+            b_times = times[p['valid_batt']]
+            b_vals = p['batt_arr'][p['valid_batt']]
+            b_line = self._live_artists['batt_line']
+            b_line.set_data(b_times, b_vals)
+            b_line.set_marker('o' if len(b_vals) < 15 else 'None')
+            if 'batt_leg_text' in self._live_artists:
+                self._live_artists['batt_leg_text'].set_text(f'Battery ({b_vals[-1]:.0f} %)')
+
+        # 5. Update shared x-axis and per-subplot y-limits unless user manually zoomed/panned
+        if not user_zoomed:
+            if len(times) >= 2:
+                span_t = times[-1] - times[0]
+                if span_t.total_seconds() > 0:
+                    pad_t = span_t * 0.05
+                    self.axs[0].set_xlim(times[0] - pad_t, times[-1] + pad_t)
+            self._last_auto_xlim = self.axs[0].get_xlim()
+
+            self._set_padded_ylim(self.axs[0], d_min, d_max, clamp_zero=True)
+            self._set_padded_ylim(self.axs[1], c_min, c_max, clamp_zero=True)
+            self._set_padded_ylim(self.axs[2], float(np.min(session_arr)), float(np.max(session_arr)), clamp_zero=True)
+
+            if t_vals is not None and len(t_vals) > 0:
+                t_min, t_max = float(np.min(t_vals)), float(np.max(t_vals))
+                if (t_max - t_min) < 1.0:
+                    t_mid = 0.5 * (t_min + t_max)
+                    self.axs[3].set_ylim(t_mid - 0.5, t_mid + 0.5)
+                else:
+                    self._set_padded_ylim(self.axs[3], t_min, t_max, clamp_zero=False)
+
         self.canvas.draw_idle()
 
     def export_csv(self, path):
@@ -365,5 +653,6 @@ class TelemetryTab(ttk.Frame):
 
     def apply_theme(self):
         self._apply_current_theme_colors()
+        self._live_state_key = None
         if hasattr(self, 'canvas'):
             self.canvas.draw_idle()
