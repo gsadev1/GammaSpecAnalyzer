@@ -1,6 +1,7 @@
 # core/device_interface.py 
 import re
 import time
+import threading
 import datetime
 import pandas as pd
 
@@ -167,6 +168,7 @@ if HAS_RADIACODE:
 class DetectorBridge:
     def __init__(self):
         self.device = None
+        self._io_lock = threading.RLock()
         self.is_connected = False
         self.connection_type = None
         self._last_temp_poll = 0.0
@@ -196,230 +198,307 @@ class DetectorBridge:
 
     def connect_usb(self):
         """Attempts to connect to the Radiacode via USB."""
-        self.disconnect()
-        if not HAS_RADIACODE:
-            return False, f"The 'radiacode' library failed to load.\n\nInternal Error: {IMPORT_ERROR_MSG}\n\nMake sure you are launching the app from the '(gammaspec)' terminal!"
-
-        time.sleep(0.2)  # Give WinUSB kernel sub-system 200ms to settle bus state
-
-        try:
-            self.device = RadiaCode()
-            self.is_connected = True
-            self.connection_type = "USB"
-            if self._is_connected_device_zero():
-                self.disconnect()
-                return False, UNSUPPORTED_ZERO_MSG
-            self._prime_telemetry_cache()
-            return True, "USB Connection Successful"
-        except Exception as e:
+        with self._io_lock:
             self.disconnect()
-            if "No backend available" in str(e) or "find" in str(e).lower() or "NoneType" in str(e) or "access denied" in str(e).lower():
-                return False, f"USB Driver / Permission Error: {str(e)}\n\n1. Close any official Radiacode software in the Windows System Tray by the clock.\n2. Verify WinUSB driver in Zadig."
-            return False, str(e)
+            if not HAS_RADIACODE:
+                return False, f"The 'radiacode' library failed to load.\n\nInternal Error: {IMPORT_ERROR_MSG}\n\nMake sure you are launching the app from the '(gammaspec)' terminal!"
+
+            time.sleep(0.2)  # Give WinUSB kernel sub-system 200ms to settle bus state
+            
+            try:
+                self.device = RadiaCode()
+                self.is_connected = True
+                self.connection_type = "USB"
+                if self._is_connected_device_zero():
+                    self.disconnect()
+                    return False, UNSUPPORTED_ZERO_MSG
+                self._prime_telemetry_cache()
+                return True, "USB Connection Successful"
+            except Exception as e:
+                self.disconnect()
+                if "No backend available" in str(e) or "find" in str(e).lower() or "NoneType" in str(e) or "access denied" in str(e).lower():
+                    return False, f"USB Driver / Permission Error: {str(e)}\n\n1. Close any official Radiacode software in the Windows System Tray by the clock.\n2. Verify WinUSB driver in Zadig."
+                return False, str(e)
 
     def connect_bluetooth(self, mac_address):
         """Attempts to connect via Bluetooth using the device MAC address."""
-        self.disconnect()
-        if not HAS_RADIACODE:
-            return False, f"The 'radiacode' library failed to load.\n\nInternal Error: {IMPORT_ERROR_MSG}"
-
-        time.sleep(0.2)
-
-        try:
-            self.device = RadiaCode(bluetooth_mac=mac_address)
-            self.is_connected = True
-            self.connection_type = "Bluetooth"
-            if self._is_connected_device_zero():
-                self.disconnect()
-                return False, UNSUPPORTED_ZERO_MSG
-            self._prime_telemetry_cache()
-            return True, "Bluetooth connection successful"
-        except Exception as e:
+        with self._io_lock:
             self.disconnect()
-            return False, str(e)
+            if not HAS_RADIACODE:
+                return False, f"The 'radiacode' library failed to load.\n\nInternal Error: {IMPORT_ERROR_MSG}"
+
+            time.sleep(0.2)
+
+            try:
+                self.device = RadiaCode(bluetooth_mac=mac_address)
+                self.is_connected = True
+                self.connection_type = "Bluetooth"
+                if self._is_connected_device_zero():
+                    self.disconnect()
+                    return False, UNSUPPORTED_ZERO_MSG
+                self._prime_telemetry_cache()
+                return True, "Bluetooth connection successful"
+            except Exception as e:
+                self.disconnect()
+                return False, str(e)
 
     def disconnect(self):
         """Cleanly closes either a BLE GATT session or a USB connection."""
-        self.is_connected = False
-        if self.device is not None:
-            try:
-                self.device.close()
-            except Exception:
-                pass
-            self._release_usb_resources()
+        with self._io_lock:
+            self.is_connected = False
+            if self.device is not None:
+                try:
+                    self.device.close()
+                except Exception:
+                    pass
+                self._release_usb_resources()
             
-        self.device = None
-        self.connection_type = None
-        self._last_temp_poll = 0.0
-        self._telemetry_fail_count = 0
-        for k in self._telemetry_cache:
-            self._telemetry_cache[k] = None
+            self.device = None
+            self.connection_type = None
+            self._last_temp_poll = 0.0
+            self._telemetry_fail_count = 0
+            for k in self._telemetry_cache:
+                self._telemetry_cache[k] = None
             
     def get_device_info(self):
         """Fetches the hardware serial number and firmware version."""
-        if not self.is_connected or self.device is None:
-            return ""
-        try:
-            fw = self.device.fw_version()
-            hw = self.device.hw_serial_number()
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
+                return ""
+        
+            try:
+                fw = self.device.fw_version()
+                hw = self.device.hw_serial_number()
 
-            app_fw = fw[-1] if isinstance(fw, (list, tuple)) and fw and isinstance(fw[0], (list, tuple)) else fw
-            if isinstance(app_fw, (list, tuple)) and len(app_fw) >= 2:
-                fw_str = f"{app_fw[0]}.{app_fw[1]}"
-            else:
-                fw_str = str(app_fw)
+                app_fw = fw[-1] if isinstance(fw, (list, tuple)) and fw and isinstance(fw[0], (list, tuple)) else fw
+                if isinstance(app_fw, (list, tuple)) and len(app_fw) >= 2:
+                    fw_str = f"{app_fw[0]}.{app_fw[1]}"
+                else:
+                    fw_str = str(app_fw)
 
-            hw_str = hw[0] if isinstance(hw, (list, tuple)) else str(hw)
+                hw_str = hw[0] if isinstance(hw, (list, tuple)) else str(hw)
 
-            return f"FW: {fw_str} | HW S/N: {hw_str}"
-        except Exception as e:
-            print(f"Device Info Error: {e}")
-            return ""
+                return f"FW: {fw_str} | HW S/N: {hw_str}"
+            except Exception as e:
+                print(f"Device Info Error: {e}")
+                return ""
 
     def read_calibration(self):
         """Reads the quadratic energy calibration constants from the detector."""
-        if not self.is_connected or self.device is None: return None
-        try:
-            cal = self.device.energy_calib()
-            if len(cal) >= 3:
-                return {'c': float(cal[0]), 'b': float(cal[1]), 'a': float(cal[2])}
-            return None
-        except Exception as e:
-            print(f"Calibration Read Error: {e}")
-            return None
+        with self._io_lock:
+            if not self.is_connected or self.device is None: return None
+        
+            try:
+                cal = self.device.energy_calib()
+                if len(cal) >= 3:
+                    return {'c': float(cal[0]), 'b': float(cal[1]), 'a': float(cal[2])}
+                return None
+            except Exception as e:
+                print(f"Calibration Read Error: {e}")
+                return None
 
     def write_calibration(self, a, b, c):
         """Writes the quadratic energy calibration constants to the detector."""
-        if not self.is_connected or self.device is None: 
-            return False, "Detector not connected."
-        try:
-            self.device.set_energy_calib([float(c), float(b), float(a)])
-            return True, "Calibration successfully written to detector memory."
-        except Exception as e:
-            return False, f"Failed to write calibration: {str(e)}"
+        with self._io_lock:
+            if not self.is_connected or self.device is None: 
+                return False, "Detector not connected."
+        
+            try:
+                self.device.set_energy_calib([float(c), float(b), float(a)])
+                return True, "Calibration successfully written to detector memory."
+            except Exception as e:
+                return False, f"Failed to write calibration: {str(e)}"
 
     def fetch_live_spectrum(self):
         """Fetches the accumulated spectrum currently active on the device."""
-        if not self.is_connected or self.device is None: 
-            return None, 0.0
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
+                return None, 0.0
         
-        try:
-            raw_spec = self.device.spectrum()
-            raw_spectrum = raw_spec.counts
-            duration = raw_spec.duration.total_seconds() if hasattr(raw_spec, 'duration') else 0.0
+            try:
+                raw_spec = self.device.spectrum()
+                raw_spectrum = raw_spec.counts
+                duration = raw_spec.duration.total_seconds() if hasattr(raw_spec, 'duration') else 0.0
             
-            if not raw_spectrum: return None, 0.0
+                if not raw_spectrum: return None, 0.0
             
-            df = pd.DataFrame({
-                'channel': range(len(raw_spectrum)),
-                'energy': [0.0] * len(raw_spectrum), 
-                'count': raw_spectrum
-            })
-            return df, duration
-        except Exception as e:
-            print(f"Spectrum Fetch Error: {e}")
-            # Breaks
-            self.disconnect()
-            return None, 0.0
+                df = pd.DataFrame({
+                        'channel': range(len(raw_spectrum)),
+                        'energy': [0.0] * len(raw_spectrum), 
+                        'count': raw_spectrum
+                        })
+                return df, duration
+            except Exception as e:
+                print(f"Spectrum Fetch Error: {e}")
+                # Breaks
+                self.disconnect()
+                return None, 0.0
         
     def _prime_telemetry_cache(self):
         """Drains initial DATA_BUF on connect so connect-time RareData and uncertainties are cached."""
-        if not self.is_connected or self.device is None:
-            return
-        try:
-            data = self.device.data_buf()
-            if data:
-                for item in data:
-                    if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
-                        self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
-                    if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
-                        self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
-
-                    if type(item).__name__ == 'RareData':
-                        self._telemetry_cache['battery'] = float(item.charge_level)
-                        self._telemetry_cache['temperature'] = float(item.temperature)
-                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0
-                        self._telemetry_cache['dose_duration'] = int(item.duration)
-        except Exception as e:
-            print(f"Initial Telemetry Prime Notice: {e}")
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
+                return
+        
+            try:
+                data = self.device.data_buf()
+                if data:
+                    for item in data:
+                        if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
+                            self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
+                        if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
+                            self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
+    
+                        if type(item).__name__ == 'RareData':
+                            self._telemetry_cache['battery'] = float(item.charge_level)
+                            self._telemetry_cache['temperature'] = float(item.temperature)
+                            self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0
+                            self._telemetry_cache['dose_duration'] = int(item.duration)
+            except Exception as e:
+                print(f"Initial Telemetry Prime Notice: {e}")
 
     def read_temperature(self):
         """Reads the onboard AS6212-AWLT temperature sensor via VSFR.TEMP_degC."""
-        if not self.is_connected or self.device is None or VSFR is None:
-            return None
-        try:
-            temp = float(self.device._batch_read_vsfrs([VSFR.TEMP_degC])[0])
-            self._telemetry_cache['temperature'] = temp
-            self._last_temp_poll = time.monotonic()
-            return temp
-        except Exception as e:
-            print(f"Temperature Read Error: {e}")
-            return None
+        with self._io_lock:
+            if not self.is_connected or self.device is None or VSFR is None:
+                return None
+        
+            try:
+                temp = float(self.device._batch_read_vsfrs([VSFR.TEMP_degC])[0])
+                self._telemetry_cache['temperature'] = temp
+                self._last_temp_poll = time.monotonic()
+                return temp
+            except Exception as e:
+                print(f"Temperature Read Error: {e}")
+                return None
 
     def fetch_live_telemetry(self):
         """Fetches CPS, dose rate, relative uncertainties (%), periodic temperature (10 s), and cached RareData."""
-        if not self.is_connected or self.device is None:
-            return None
-        try:
-            cps, dose = None, None
-            data = self.device.data_buf()
-            if data:
-                for item in data:
-                    if hasattr(item, 'count_rate'):
-                        cps = float(item.count_rate)
-                    if hasattr(item, 'dose_rate'):
-                        dose = float(item.dose_rate) * 10000.0  # R/h -> uSv/h
-                    if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
-                        self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
-                    if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
-                        self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
-
-                    if type(item).__name__ == 'RareData':
-                        self._telemetry_cache['battery'] = float(item.charge_level)
-                        self._telemetry_cache['temperature'] = float(item.temperature)
-                        self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
-                        self._telemetry_cache['dose_duration'] = int(item.duration)
-
-            if self._last_temp_poll == 0.0 or (time.monotonic() - self._last_temp_poll) >= 10.0:
-                self.read_temperature()
-
-            self._telemetry_fail_count = 0
-
-            # Skip emitting a tick if data_buf() carried no rate packet, preventing false 0.0 drops
-            if cps is None and dose is None:
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
                 return None
-
-            return {
-                'cps': cps if cps is not None else 0.0,
-                'dose_rate': dose if dose is not None else 0.0,
-                **self._telemetry_cache,
-            }
-        except Exception as e:
-            self._telemetry_fail_count += 1
-            if "16 bytes required" not in str(e):
-                print(f"Telemetry Fetch Error ({self._telemetry_fail_count}/3): {e}")
-            if self._telemetry_fail_count >= 3:
-                self.disconnect()
-            return None
+        
+            try:
+                cps, dose = None, None
+                data = self.device.data_buf()
+                if data:
+                    for item in data:
+                        if hasattr(item, 'count_rate'):
+                            cps = float(item.count_rate)
+                        if hasattr(item, 'dose_rate'):
+                            dose = float(item.dose_rate) * 10000.0  # R/h -> uSv/h
+                        if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
+                            self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
+                        if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
+                            self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
+    
+                        if type(item).__name__ == 'RareData':
+                            self._telemetry_cache['battery'] = float(item.charge_level)
+                            self._telemetry_cache['temperature'] = float(item.temperature)
+                            self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
+                            self._telemetry_cache['dose_duration'] = int(item.duration)
+    
+                if self._last_temp_poll == 0.0 or (time.monotonic() - self._last_temp_poll) >= 10.0:
+                    self.read_temperature()
+    
+                self._telemetry_fail_count = 0
+    
+                # Skip emitting a tick if data_buf() carried no rate packet, preventing false 0.0 drops
+                if cps is None and dose is None:
+                    return None
+    
+                return {
+                    'cps': cps if cps is not None else 0.0,
+                    'dose_rate': dose if dose is not None else 0.0,
+                    **self._telemetry_cache,
+                }
+            except Exception as e:
+                self._telemetry_fail_count += 1
+                if "16 bytes required" not in str(e):
+                    print(f"Telemetry Fetch Error ({self._telemetry_fail_count}/3): {e}")
+                if self._telemetry_fail_count >= 3:
+                    self.disconnect()
+                return None
             
     def reset_spectrum(self):
         """Commands the physical detector to wipe its active spectrum memory."""
-        if not self.is_connected or self.device is None: 
-            return False
-        try:
-            self.device.spectrum_reset()
-            return True
-        except Exception as e:
-            print(f"Spectrum Reset Error: {e}")
-            return False
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
+                return False
+            try:
+                self.device.spectrum_reset()
+                return True
+            except Exception as e:
+                print(f"Spectrum Reset Error: {e}")
+                return False
+            
+    def drain_data_buf(self):
+        """Safely drains any pending pre-reset packets from DATA_BUF under the I/O lock."""
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
+                return
+            try:
+                self.device.data_buf()
+            except Exception:
+                pass
+
+    def read_hardware_metadata(self):
+        """Thread-safe one-shot read of serial number, firmware version, and derived model name."""
+        with self._io_lock:
+            if not self.is_connected or self.device is None:
+                return None
+            dev = self.device
+            serial_number = None
+            firmware_version = None
+            detector_model = "Radiacode 110"
+            try:
+                if hasattr(dev, 'hw_serial_number'):
+                    hw = dev.hw_serial_number()
+                    sn_str = str(hw[0] if isinstance(hw, (list, tuple)) else hw)
+                    if sn_str and "object at" not in sn_str:
+                        serial_number = sn_str
+
+                if hasattr(dev, 'fw_version'):
+                    fw = dev.fw_version()
+                    app_fw = fw[-1] if isinstance(fw, tuple) and isinstance(fw[0], tuple) else fw
+                    if isinstance(app_fw, (list, tuple)) and len(app_fw) >= 2:
+                        firmware_version = f"{app_fw[0]}.{app_fw[1]}"
+                    else:
+                        firmware_version = str(app_fw)
+
+                model_str = ""
+                if hasattr(dev, 'serial_number'):
+                    try:
+                        prod_sn = dev.serial_number()
+                        model_str = str(prod_sn[0] if isinstance(prod_sn, (list, tuple)) else prod_sn).upper()
+                    except Exception:
+                        model_str = ""
+
+                if '103G' in model_str:
+                    detector_model = "Radiacode 103G"
+                elif '103' in model_str:
+                    detector_model = "Radiacode 103"
+                elif '102' in model_str:
+                    detector_model = "Radiacode 102"
+                elif '110' in model_str:
+                    detector_model = "Radiacode 110"
+
+                return {
+                    'serial_number': serial_number,
+                    'firmware_version': firmware_version,
+                    'detector_model': detector_model,
+                }
+            except Exception:
+                return None        
             
     def set_device_settings(self, sound_on=None, vibro_on=None):
-        if not self.is_connected or self.device is None: 
-            return
-        try:
-            if sound_on is not None: self.device.set_sound_ctrl(sound_on)
-            if vibro_on is not None: self.device.set_vibro_ctrl(vibro_on)
-        except Exception: pass
+        with self._io_lock:
+            if not self.is_connected or self.device is None: 
+                return
+            try:
+                if sound_on is not None: self.device.set_sound_ctrl(sound_on)
+                if vibro_on is not None: self.device.set_vibro_ctrl(vibro_on)
+            except Exception: pass
     
     def _is_connected_device_zero(self) -> bool:
         """Inspects device serial number, configuration, and USB strings for Radiacode Zero."""

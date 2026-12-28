@@ -5,6 +5,8 @@ import sys
 import json
 import ctypes
 import threading
+import time
+import queue
 from datetime import datetime
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -99,6 +101,13 @@ class GammaSpecApp(tk.Tk):
         self.bridge = DetectorBridge()
         self.is_live_polling = False
         self.live_update_job = None
+        
+        self._live_queue = queue.Queue(maxsize=2)
+        self._live_stop_event = None
+        self._live_worker_thread = None
+        self._live_session_id = 0
+        self._live_params = {}
+        
         self.last_ble_mac = ""
         self._is_connecting = False
         self._hw_meta_fetched = False
@@ -446,7 +455,7 @@ class GammaSpecApp(tk.Tk):
         """Stops live polling (if active) and cleanly releases the USB or BLE link."""
         if self.is_live_polling:
             self._toggle_live_view()
-
+        self._stop_live_worker()
         self.bridge.disconnect()
         self._is_connecting = False
         self._hw_meta_fetched = False
@@ -625,34 +634,30 @@ class GammaSpecApp(tk.Tk):
         if not self.is_live_polling:
             self._clear_measurement_progress_ui()
             self.is_live_polling = True
-            self.is_live_data_active = True  
-            self.path_sample.set("Not Selected") 
+            self.is_live_data_active = True
+            self.path_sample.set("Not Selected")
             self.live_btn.config(text="Stop Live View")
-            self.time_var.set(1.0)  # Reset timer on start
-            self._poll_hardware()
+            self.time_var.set(1.0)
+            self._start_live_worker(initial_delay_sec=0.0)
         else:
             self.is_live_polling = False
             self.is_live_data_active = False
             self.live_btn.config(text="Start Live View")
-            
-            # Cancel the hardware polling loop so USB communication stops
-            if getattr(self, 'live_update_job', None):
-                self.after_cancel(self.live_update_job)
-                self.live_update_job = None
-                
+            self._stop_live_worker()
+
             if self.meas_ctrl_active:
-             self.meas_ctrl_active = False
-             if hasattr(self, 'stop_meas_btn'):
-                 self.stop_meas_btn.config(state=tk.DISABLED)
-             if self._meas_ui_state is not None:
-                 self._meas_ui_state['primary_text'] += " [Stopped]"
-                 self._meas_ui_state['spinning'] = False
-                 if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
-                     self.results_panel.show_measurement_progress(**self._meas_ui_state)
-                
+                self.meas_ctrl_active = False
+                if hasattr(self, 'stop_meas_btn'):
+                    self.stop_meas_btn.config(state=tk.DISABLED)
+                if self._meas_ui_state is not None:
+                    self._meas_ui_state['primary_text'] += " [Stopped]"
+                    self._meas_ui_state['spinning'] = False
+                    if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                        self.results_panel.show_measurement_progress(**self._meas_ui_state)
+
             if hasattr(self, 'spectrum_tab'):
                 self.spectrum_tab.clear_highlights()
-        self.spectrum_tab.canvas.draw_idle()
+                self.spectrum_tab.canvas.draw_idle()
                 
     def _reset_live_spectrum(self):
         """Asks for confirmation before clearing the hardware spectrum memory."""
@@ -664,7 +669,8 @@ class GammaSpecApp(tk.Tk):
             return
 
         if self.bridge.reset_spectrum():
-            self.time_var.set(1.0)  # Reset timer on wipe
+            self.bridge.drain_data_buf()
+            self.time_var.set(1.0)
             self.live_duration = 0.0
             self.accumulation_time_sec = 0.0
             if self.df_sample is not None and (self.is_live_data_active or self.path_sample.get() == "Not Selected"):
@@ -674,6 +680,8 @@ class GammaSpecApp(tk.Tk):
                 if hasattr(self, 'results_panel'):
                     self.results_panel.update_peaks()
                 self._force_update_plot()
+            if self.is_live_polling:
+                self._start_live_worker(initial_delay_sec=0.3)
         else:
             messagebox.showerror("Reset Error", "Failed to clear the detector spectrum memory.")
             
@@ -737,18 +745,336 @@ class GammaSpecApp(tk.Tk):
         except Exception as e:
             print(f"Notice: Could not parse metadata header from {filepath}: {e}")
 
-    def _poll_hardware(self):
-        if not self.is_live_polling: return
-
-        live_result = self.bridge.fetch_live_spectrum()
-        if isinstance(live_result, tuple):
-            live_df, duration = live_result
-            self.live_duration = duration 
-            if duration > 0: self.time_var.set(round(duration, 1))
+    @staticmethod
+    def _apply_calibration_coeffs(df, a, b, c):
+        """Pure NumPy/Pandas calibration helper safe to call from the background worker thread."""
+        if df is None or df.empty:
+            return df
+        if a == 0.0 and b == 1.0 and c == 0.0:
+            if 'energy' not in df.columns or (df['energy'] == 0.0).all():
+                df['energy'] = df['channel'].astype(float)
         else:
-            live_df = live_result
-            if live_df is not None:
-                self.time_var.set(round(self.time_var.get() + 1.0, 1))
+            df['energy'] = c + (b * df['channel']) + (a * (df['channel'] ** 2))
+        return df
+
+    def _get_cached_live_library(self, lib_name, include_xrays):
+        """Main-thread helper: caches filtered df_iso and keeps overlay_group_combo synchronized."""
+        lib_cache_key = (lib_name, include_xrays)
+        if getattr(self, 'df_iso', None) is not None and getattr(self, '_last_silent_lib_key', None) == lib_cache_key:
+            return self.df_iso
+
+        if lib_name in self.libraries:
+            df_lib = pd.DataFrame(self.libraries[lib_name])
+            if not df_lib.empty:
+                if 'Uncertainty' not in df_lib.columns:
+                    df_lib['Uncertainty'] = 0.0
+                if 'Type' not in df_lib.columns:
+                    df_lib['Type'] = 'Gamma'
+                if not include_xrays:
+                    df_lib = df_lib[df_lib['Type'].str.lower() != 'x-ray']
+            self.df_iso = df_lib
+            self._last_silent_lib_key = lib_cache_key
+
+            if (
+                hasattr(self, 'spectrum_tab')
+                and hasattr(self.spectrum_tab, 'overlay_group_combo')
+                and not self.df_iso.empty
+                and 'Chain' in self.df_iso.columns
+            ):
+                groups = ["None", "U-chains"] + sorted([
+                    str(x) for x in self.df_iso['Chain'].dropna().unique()
+                    if str(x) not in ["None", "U-chains", "Misc."]
+                ])
+                self.spectrum_tab.overlay_group_combo.config(values=groups)
+                if self.spectrum_tab.overlay_group_var.get() not in groups:
+                    self.spectrum_tab.overlay_group_var.set("None")
+
+        return getattr(self, 'df_iso', None)
+
+    def _snapshot_live_params(self):
+        """Captures Tk variables into a plain dict on the main thread for safe worker-thread reads."""
+        try:
+            cal_a = float(self.cal_tab.cal_a_var.get())
+            cal_b = float(self.cal_tab.cal_b_var.get())
+            cal_c = float(self.cal_tab.cal_c_var.get())
+        except Exception:
+            cal_a, cal_b, cal_c = 0.0, 1.0, 0.0
+
+        try:
+            fwhm_pct = float(self.fwhm_var.get())
+        except Exception:
+            fwhm_pct = 8.4
+
+        try:
+            tol = float(self.tol_var.get())
+        except Exception:
+            tol = 2.8
+
+        try:
+            time_sec = float(self.time_var.get())
+        except Exception:
+            time_sec = 1.0
+
+        live_peaks = bool(self.live_peaks_var.get()) if hasattr(self, 'live_peaks_var') else False
+        lib_name = self._get_current_library_name()
+        include_xrays = bool(self.include_xrays_var.get()) if hasattr(self, 'include_xrays_var') else True
+        df_iso = self._get_cached_live_library(lib_name, include_xrays) if live_peaks else None
+
+        return {
+            'cal_a': cal_a,
+            'cal_b': cal_b,
+            'cal_c': cal_c,
+            'fwhm_pct': fwhm_pct,
+            'tol': tol,
+            'time_sec': time_sec,
+            'live_peaks': live_peaks,
+            'lib_name': lib_name,
+            'df_iso': df_iso,
+            'model_choice': self.model_var.get() if hasattr(self, 'model_var') else "Complex (Multi-peak)",
+            'chain_choice': self.chain_var.get() if hasattr(self, 'chain_var') else "All Chains",
+            'detector_model': getattr(self, 'detector_model', 'Radiacode 110'),
+            'serial_number': getattr(self, 'serial_number', 'UNKNOWN'),
+            'firmware_version': getattr(self, 'firmware_version', 'UNKNOWN'),
+            'hw_meta_fetched': bool(self._hw_meta_fetched),
+        }
+
+    def _start_live_worker(self, initial_delay_sec=0.0):
+        """Starts a fresh daemon worker thread and main-thread queue drainer for live polling."""
+        self._stop_live_worker()
+        self._live_params = self._snapshot_live_params()
+
+        stop_event = threading.Event()
+        self._live_stop_event = stop_event
+        session_id = self._live_session_id
+
+        self._live_worker_thread = threading.Thread(
+            target=self._live_worker_loop,
+            args=(session_id, stop_event, initial_delay_sec),
+            daemon=True,
+        )
+        self._live_worker_thread.start()
+        self.live_update_job = self.after(80, self._drain_live_queue)
+
+    def _stop_live_worker(self):
+        """Signals any active worker thread to exit, invalidates in-flight packets, and cancels UI drain."""
+        self._live_session_id += 1
+        if self._live_stop_event is not None:
+            self._live_stop_event.set()
+            self._live_stop_event = None
+        if getattr(self, 'live_update_job', None):
+            try:
+                self.after_cancel(self.live_update_job)
+            except Exception:
+                pass
+            self.live_update_job = None
+        while True:
+            try:
+                self._live_queue.get_nowait()
+            except queue.Empty:
+                break
+
+    def _enqueue_live_packet(self, packet):
+        """Drops any stale unread packet before inserting the latest tick so the UI never falls behind."""
+        while True:
+            try:
+                self._live_queue.put_nowait(packet)
+                return
+            except queue.Full:
+                try:
+                    self._live_queue.get_nowait()
+                except queue.Empty:
+                    pass
+
+    def _compute_live_peaks_payload(self, df_sample, duration, params, device_info_str, detector_model):
+        """Pure-Python/SciPy live peak deconvolution executed inside the background worker thread."""
+        df_iso = params.get('df_iso')
+        if df_sample is None or df_sample.empty or df_iso is None or df_iso.empty:
+            return None, None
+
+        lib_name = params['lib_name']
+        tol = params['tol']
+        fwhm_pct = params['fwhm_pct']
+        model_choice = params['model_choice']
+        choice = params['chain_choice']
+
+        try:
+            if choice == "All Chains":
+                u_results, _ = compute_peaks(
+                    df_sample, df_iso, ['35U-chain', '38U-chain'],
+                    tol, model_choice, fwhm_662_pct=fwhm_pct,
+                )
+                th_results, _ = compute_peaks(
+                    df_sample, df_iso, ['Th-chain'],
+                    tol, model_choice, fwhm_662_pct=fwhm_pct,
+                )
+                clf = classify_decay_chains(u_results, th_results)
+                peaks_df = clf['selected_df']
+                report_str = self._format_chain_classification_report(
+                    clf,
+                    prefix_tag=f"Live view active ({lib_name})\n{device_info_str}",
+                )
+            else:
+                if choice == "U-Chains Only":
+                    allowed_chains = ['35U-chain', '38U-chain']
+                elif choice == "Th-Chain Only":
+                    allowed_chains = ['Th-chain']
+                else:
+                    allowed_chains = None
+
+                peaks_df, _ = compute_peaks(
+                    df_sample, df_iso, allowed_chains,
+                    tol, model_choice, fwhm_662_pct=fwhm_pct,
+                )
+                n_peaks = len(peaks_df) if (peaks_df is not None and not peaks_df.empty) else 0
+                dev_info = device_info_str.rstrip(" |\n")
+                dev_line = f"{dev_info}\n" if dev_info else ""
+                report_str = f"Live view active ({lib_name})\n{dev_line}Identified Peaks: {n_peaks}"
+
+            if peaks_df is not None and not peaks_df.empty:
+                t = duration if duration > 0 else max(float(params.get('time_sec', 1.0)), 1.0)
+                apply_activity(peaks_df, t, detector_model)
+
+            return peaks_df, report_str
+        except Exception as e:
+            print(f"Live peak analysis error: {e}")
+            return None, "Error in live peak analysis"
+
+    def _live_worker_loop(self, session_id, stop_event, initial_delay_sec=0.0):
+        """Background daemon loop performing USB/BLE reads, SNIP continuum, and optional live peak fitting."""
+        if initial_delay_sec > 0.0 and stop_event.wait(initial_delay_sec):
+            return
+
+        hw_meta_sent = bool(self._live_params.get('hw_meta_fetched', False))
+
+        while not stop_event.is_set():
+            tick_start = time.monotonic()
+            params = self._live_params
+
+            # 1. Fetch live spectrum & apply calibration + SNIP off the main thread
+            live_result = self.bridge.fetch_live_spectrum()
+            if stop_event.is_set():
+                return
+
+            if isinstance(live_result, tuple):
+                live_df, duration = live_result
+                has_duration = True
+            else:
+                live_df, duration = live_result, 0.0
+                has_duration = False
+
+            continuum = None
+            if live_df is not None and not live_df.empty:
+                live_df = self._apply_calibration_coeffs(
+                    live_df, params['cal_a'], params['cal_b'], params['cal_c']
+                )
+                s_counts = live_df['count'].values
+                energies = live_df['energy'].values
+                if len(s_counts) > 0:
+                    continuum = snip_bg(s_counts, energies, fwhm_662_pct=params['fwhm_pct'])
+
+            # 2. Fetch live telemetry
+            telemetry = self.bridge.fetch_live_telemetry()
+            if stop_event.is_set():
+                return
+
+            if not self.bridge.is_connected:
+                self._enqueue_live_packet({'type': 'disconnected', 'session_id': session_id})
+                return
+
+            transport = self.bridge.connection_type or "USB"
+
+            # 3. One-shot hardware metadata read
+            hw_meta = None
+            if not hw_meta_sent and not params.get('hw_meta_fetched', False):
+                hw_meta = self.bridge.read_hardware_metadata()
+                if hw_meta is not None:
+                    hw_meta_sent = True
+
+            eff_model = (hw_meta['detector_model'] if hw_meta else None) or params['detector_model']
+            eff_sn = (hw_meta['serial_number'] if hw_meta and hw_meta['serial_number'] else None) or params['serial_number']
+            eff_fw = (hw_meta['firmware_version'] if hw_meta and hw_meta['firmware_version'] else None) or params['firmware_version']
+            dev_info_str = f"{eff_model} (SN: {eff_sn}) - FW: {eff_fw} | "
+
+            # 4. Optional live peak evaluation (runs off the main thread)
+            peaks_computed = False
+            peaks_df = None
+            report_str = None
+            if params.get('live_peaks') and live_df is not None and not live_df.empty:
+                peaks_df, report_str = self._compute_live_peaks_payload(
+                    live_df, duration, params, dev_info_str, eff_model
+                )
+                peaks_computed = True
+
+            if stop_event.is_set():
+                return
+
+            self._enqueue_live_packet({
+                'type': 'data',
+                'session_id': session_id,
+                'live_df': live_df,
+                'duration': duration,
+                'has_duration': has_duration,
+                'continuum': continuum,
+                'telemetry': telemetry,
+                'transport': transport,
+                'hw_meta': hw_meta,
+                'peaks_computed': peaks_computed,
+                'peaks_df': peaks_df,
+                'report_str': report_str,
+            })
+
+            poll_interval_sec = 1.5 if transport == "Bluetooth" else 1.0
+            elapsed = time.monotonic() - tick_start
+            wait_sec = max(0.05, poll_interval_sec - elapsed)
+            if stop_event.wait(wait_sec):
+                return
+
+    def _drain_live_queue(self):
+        """Main-thread 80 ms consumer that applies worker packets cleanly without blocking the UI."""
+        if not self.is_live_polling:
+            self.live_update_job = None
+            return
+
+        # Refresh worker's parameter snapshot from live Tk controls
+        self._live_params = self._snapshot_live_params()
+
+        latest_packet = None
+        disconnected = False
+        while True:
+            try:
+                pkt = self._live_queue.get_nowait()
+            except queue.Empty:
+                break
+            if pkt.get('session_id') != self._live_session_id:
+                continue
+            if pkt.get('type') == 'disconnected':
+                disconnected = True
+                break
+            latest_packet = pkt
+
+        if disconnected:
+            self._disconnect_hardware(status_text="Status: Offline X (Connection Lost)")
+            return
+
+        if latest_packet is not None:
+            stopped = self._apply_live_packet(latest_packet)
+            if stopped:
+                return
+
+        if self.is_live_polling:
+            self.live_update_job = self.after(80, self._drain_live_queue)
+
+    def _apply_live_packet(self, pkt):
+        """Applies one completed background worker packet to Tkinter widgets and Matplotlib canvases."""
+        live_df = pkt['live_df']
+        duration = pkt['duration']
+
+        if pkt['has_duration']:
+            self.live_duration = duration
+            if duration > 0:
+                self.time_var.set(round(duration, 1))
+        elif live_df is not None:
+            self.time_var.set(round(self.time_var.get() + 1.0, 1))
 
         try:
             self.accumulation_time_sec = float(self.time_var.get())
@@ -756,29 +1082,17 @@ class GammaSpecApp(tk.Tk):
             self.accumulation_time_sec = 0.0
 
         if live_df is not None:
-            self.df_sample = self._apply_calibration(live_df)
-            
+            self.df_sample = live_df
             if self.df_bg is None or (hasattr(self.df_bg, 'empty') and not self.df_bg.empty and (self.df_bg['count'] == 0.0).all()):
                 self._load_background_file()
-            
-            s_counts = self.df_sample['count'].values
-        energies = self.df_sample['energy'].values
-        if len(s_counts) > 0:
-            self.continuum = snip_bg(s_counts, energies, fwhm_662_pct=float(self.fwhm_var.get()))
-                
-            # --- FINGERPRINT DATA BUFFER ---
+            self.continuum = pkt['continuum']
             self.current_energies = self.df_sample['energy'].values
             self.current_counts = self.df_sample['count'].values
 
-        telemetry = self.bridge.fetch_live_telemetry()
-        if not self.bridge.is_connected:
-            self._disconnect_hardware(status_text="Status: Offline X (Connection Lost)")
-            return
-
-        transport = self.bridge.connection_type or "USB"
+        telemetry = pkt['telemetry']
+        transport = pkt['transport']
         if telemetry:
             status_color = "#1E90FF" if transport == "Bluetooth" else "green"
-            
             d_err = telemetry.get('dose_rate_err_pct')
             c_err = telemetry.get('cps_err_pct')
             d_err_str = f" (±{d_err:.1f}%)" if d_err is not None else ""
@@ -789,7 +1103,6 @@ class GammaSpecApp(tk.Tk):
                 f"Dose rate: {telemetry['dose_rate']:.4f} µSv/h{d_err_str}",
                 f"Count rate: {telemetry['cps']:.1f} cps{c_err_str}",
             ]
-            
             if telemetry.get('temperature') is not None:
                 parts.append(f"Temp: {telemetry['temperature']:.1f} °C")
             if telemetry.get('battery') is not None:
@@ -801,63 +1114,47 @@ class GammaSpecApp(tk.Tk):
             self.status_label.config(foreground=status_color)
             self.telemetry_tab.update_telemetry(telemetry)
 
-        if not self._hw_meta_fetched and self.bridge.is_connected and getattr(self.bridge, 'device', None) is not None:
-            dev = self.bridge.device
-            try:
-                # 1. Extract serial number
-                if hasattr(dev, 'hw_serial_number'):
-                    hw = dev.hw_serial_number()
-                    sn_str = str(hw[0] if isinstance(hw, (list, tuple)) else hw)
-                    if sn_str and "object at" not in sn_str:
-                        self.serial_number = sn_str
+        hw_meta = pkt.get('hw_meta')
+        if hw_meta is not None:
+            if hw_meta.get('serial_number'):
+                self.serial_number = hw_meta['serial_number']
+            if hw_meta.get('firmware_version'):
+                self.firmware_version = hw_meta['firmware_version']
+            if hw_meta.get('detector_model'):
+                self.detector_model = hw_meta['detector_model']
+            self._hw_meta_fetched = True
 
-                # 2. Extract firmware version
-                if hasattr(dev, 'fw_version'):
-                    fw = dev.fw_version()
-                    app_fw = fw[-1] if isinstance(fw, tuple) and isinstance(fw[0], tuple) else fw
-                    if isinstance(app_fw, (list, tuple)) and len(app_fw) >= 2:
-                        self.firmware_version = f"{app_fw[0]}.{app_fw[1]}"
-                    else:
-                        self.firmware_version = str(app_fw)
-
-                # 3. Derive exact hardware model from product serial
-                    model_str = ""
-                    if hasattr(dev, 'serial_number'):
-                        try:
-                            prod_sn = dev.serial_number()
-                            model_str = str(prod_sn[0] if isinstance(prod_sn, (list, tuple)) else prod_sn).upper()
-                        except Exception:
-                            model_str = ""
-
-                    if '103G' in model_str:
-                        self.detector_model = "Radiacode 103G"
-                    elif '103' in model_str:
-                        self.detector_model = "Radiacode 103"
-                    elif '102' in model_str:
-                        self.detector_model = "Radiacode 102"
-                    elif '110' in model_str:
-                        self.detector_model = "Radiacode 110"
-                    else:
-                        self.detector_model = "Radiacode 110"  # default
-
-                self._hw_meta_fetched = True
-            except Exception:
-                pass
-
-        # sync UI Combobox label, FWHM math, and Plot Title when USB connects
         if getattr(self, 'detector_model', 'UNKNOWN') != 'UNKNOWN' and self.bridge.is_connected:
             if getattr(self, '_latched_usb_model', None) != self.detector_model:
                 self._latched_usb_model = self.detector_model
                 self.apply_model_fwhm_preset(self.detector_model, is_offline_manual=False)
 
-        # Update bottom UI report string
         m_clean = getattr(self, 'detector_model', 'Radiacode 110')
         s_clean = getattr(self, 'serial_number', 'UNKNOWN')
         f_clean = getattr(self, 'firmware_version', 'UNKNOWN')
         self.device_info_str = f"{m_clean} (SN: {s_clean}) - FW: {f_clean} | "
 
         if self.live_peaks_var.get():
-            self._silent_run_analysis()
+            if pkt.get('peaks_computed') and pkt.get('report_str') is not None:
+                self.results_df = pkt['peaks_df']
+                self.current_peak_report = pkt['report_str']
+                if hasattr(self, 'notebook') and hasattr(self, 'map_tab'):
+                    if self.notebook.index(self.notebook.select()) != self.notebook.index(self.map_tab):
+                        self.results_panel.set_report(self.current_peak_report)
+                        self.results_panel.update_peaks()
+
+                if self.results_df is not None and not self.results_df.empty:
+                    if hasattr(self, 'cal_btn') and self.cal_btn is not None:
+                        self.cal_btn.config(state=tk.NORMAL)
+                    if hasattr(self, 'fingerprint_btn') and self.fingerprint_btn is not None:
+                        self.fingerprint_btn.config(state=tk.NORMAL)
+                elif getattr(self, 'is_live_data_active', False):
+                    if hasattr(self, 'cal_btn') and self.cal_btn is not None:
+                        self.cal_btn.config(state=tk.DISABLED)
+                    if hasattr(self, 'new_cal_btn') and self.new_cal_btn is not None:
+                        self.new_cal_btn.config(state=tk.DISABLED)
+                    if hasattr(self, 'fingerprint_btn') and self.fingerprint_btn is not None:
+                        self.fingerprint_btn.config(state=tk.NORMAL)
         else:
             target_report = f"{self.device_info_str}Live view active (Peak Evaluation Disabled)."
             if getattr(self, 'current_peak_report', '') != target_report:
@@ -868,17 +1165,17 @@ class GammaSpecApp(tk.Tk):
                         self.results_panel.set_report(self.current_peak_report)
                         self.results_panel.update_peaks()
 
-        if self.df_sample is not None and hasattr(self, 'spectrum_tab'):
+        # Repaint Interactive Spectrum only while it is the active visible tab
+        if self.df_sample is not None and hasattr(self, 'spectrum_tab') and self.spectrum_tab.winfo_ismapped():
             p_b = getattr(self, 'path_bg', None)
             bg_name = os.path.basename(p_b.get()) if p_b and "Not Selected" not in p_b.get() else "None"
             self.spectrum_tab.update_plot("Live Detector Feed", bg_name)
 
         if self.meas_ctrl_active:
             if self._check_measurement_control():
-                return  # Limit reached: live polling already stopped cleanly
+                return True
 
-        poll_interval_ms = 1500 if self.bridge.connection_type == "Bluetooth" else 1000
-        self.live_update_job = self.after(poll_interval_ms, self._poll_hardware)
+        return False
         
     def _format_chain_classification_report(self, clf, prefix_tag=""):
         """Formats the physics-weighted U/Th chain classification summary for the report box."""
@@ -1034,6 +1331,8 @@ class GammaSpecApp(tk.Tk):
                 self.results_panel.show_measurement_progress(**self._meas_ui_state)
             if current_tab == self.notebook.index(self.telemetry_tab):
                 self.telemetry_tab._redraw_plots()
+            elif current_tab == self.notebook.index(self.spectrum_tab) and self.df_sample is not None:
+                self._force_update_plot()
 
     def _load_settings(self):
         if os.path.exists(self.config_file):
@@ -1887,9 +2186,7 @@ class GammaSpecApp(tk.Tk):
 
     def _start_controlled_measurement(self, cfg):
         """Resets hardware spectrum + live telemetry and launches auto-stopped Live View."""
-        if getattr(self, 'live_update_job', None):
-            self.after_cancel(self.live_update_job)
-            self.live_update_job = None
+        self._stop_live_worker()
 
         if not self.bridge.reset_spectrum():
             messagebox.showerror(
@@ -1899,11 +2196,7 @@ class GammaSpecApp(tk.Tk):
             return
 
         # Drain any stale pre-reset packets queued in the detector DATA_BUF
-        if self.bridge.is_connected and self.bridge.device is not None:
-            try:
-                self.bridge.device.data_buf()
-            except Exception:
-                pass
+        self.bridge.drain_data_buf()
 
         # Reset local spectrum buffers, plots, and live telemetry
         self.time_var.set(1.0)
@@ -1934,7 +2227,7 @@ class GammaSpecApp(tk.Tk):
         self._update_measurement_progress_ui(0.0, 0.0, 0, spinning=True)
 
         # Short 300 ms settle delay after hardware spectrum_reset() before the first read
-        self.live_update_job = self.after(300, self._poll_hardware)
+        self._start_live_worker(initial_delay_sec=0.3)
 
     def _stop_controlled_measurement(self):
         """Manually stops an active controlled measurement and triggers completion actions (auto-save + popup)."""
@@ -2075,9 +2368,7 @@ class GammaSpecApp(tk.Tk):
         self.live_btn.config(text="Start Live View")
         if hasattr(self, 'stop_meas_btn'):
             self.stop_meas_btn.config(state=tk.DISABLED)
-        if getattr(self, 'live_update_job', None):
-            self.after_cancel(self.live_update_job)
-            self.live_update_job = None
+        self._stop_live_worker()
 
         self.accumulation_time_sec = elapsed_sec
         if elapsed_sec > 0:
@@ -2162,8 +2453,7 @@ class GammaSpecApp(tk.Tk):
             messagebox.showerror("Auto-Save Error", "\n".join(save_errors))    
 
     def on_closing(self):
-        if getattr(self, 'live_update_job', None):
-            self.after_cancel(self.live_update_job)
+        self._stop_live_worker()
             
         if hasattr(self, 'map_tab') and getattr(self.map_tab, '_map_update_job', None):
             self.after_cancel(self.map_tab._map_update_job)
