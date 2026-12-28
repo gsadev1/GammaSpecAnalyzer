@@ -15,7 +15,9 @@ class TelemetryTab(ttk.Frame):
         self.history = {
             'Time': [],
             'H - effective dose rate [µSv/h]': [],
+            'H - dose rate uncertainty [%]': [],
             'A - count rate [count/s]': [],
+            'A - count rate uncertainty [%]': [],
             'Session dose [µSv]': [],
             'Temperature [°C]': [],
             'Battery [%]': [],
@@ -29,7 +31,7 @@ class TelemetryTab(ttk.Frame):
         toolbar_frame = ttk.Frame(self)
         toolbar_frame.pack(fill=tk.X, side=tk.TOP, pady=5)
 
-        ttk.Button(toolbar_frame, text="Save data (.csv)", command=self.save_csv).pack(side=tk.LEFT, padx=5)
+        ttk.Button(toolbar_frame, text="Save data", command=self.save_csv).pack(side=tk.LEFT, padx=5)
         ttk.Button(toolbar_frame, text="Clear telemetry", command=self.clear_data).pack(side=tk.LEFT, padx=5)
 
         ttk.Label(toolbar_frame, text="Logging interval [s]:").pack(side=tk.LEFT, padx=(20, 2))
@@ -61,6 +63,14 @@ class TelemetryTab(ttk.Frame):
         )
         cb_unit.pack(side=tk.LEFT, padx=5)
         cb_unit.bind("<<ComboboxSelected>>", lambda e: self._redraw_plots())
+        
+        self.show_uncertainty_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            toolbar_frame,
+            text="Show uncertainty (±%)",
+            variable=self.show_uncertainty_var,
+            command=self._redraw_plots,
+        ).pack(side=tk.LEFT, padx=(18, 5))
 
         self.fig, self.axs = plt.subplots(5, 1, figsize=(10, 9), sharex=True)
         self.fig.subplots_adjust(hspace=0.25)
@@ -138,12 +148,16 @@ class TelemetryTab(ttk.Frame):
             if delta < self.log_rate_var.get():
                 return
 
+        dose_err = data_dict.get('dose_rate_err_pct', None)
+        cps_err = data_dict.get('cps_err_pct', None)
         temp_val = data_dict.get('temperature', None)
         batt_val = data_dict.get('battery', None)
 
         self.history['Time'].append(now)
         self.history['H - effective dose rate [µSv/h]'].append(dose_rate)
+        self.history['H - dose rate uncertainty [%]'].append(float(dose_err) if dose_err is not None else np.nan)
         self.history['A - count rate [count/s]'].append(cps)
+        self.history['A - count rate uncertainty [%]'].append(float(cps_err) if cps_err is not None else np.nan)
         self.history['Session dose [µSv]'].append(self._session_dose_usv)
         self.history['Temperature [°C]'].append(float(temp_val) if temp_val is not None else np.nan)
         self.history['Battery [%]'].append(float(batt_val) if batt_val is not None else np.nan)
@@ -184,6 +198,8 @@ class TelemetryTab(ttk.Frame):
         times = pd.to_datetime(self.history['Time'])
         dose_raw = [d * scale_factor for d in self.history['H - effective dose rate [µSv/h]']]
         count_raw = self.history['A - count rate [count/s]']
+        dose_err_arr = np.array(self.history['H - dose rate uncertainty [%]'], dtype=float)
+        count_err_arr = np.array(self.history['A - count rate uncertainty [%]'], dtype=float)
         session_dose = [d * scale_factor for d in self.history['Session dose [µSv]']]
         temp_arr = np.array(self.history['Temperature [°C]'], dtype=float)
         batt_arr = np.array(self.history['Battery [%]'], dtype=float)
@@ -206,6 +222,33 @@ class TelemetryTab(ttk.Frame):
         else:
             self.axs[0].plot(times, dose_raw, color='red', linewidth=2, label='Raw data')
             self.axs[1].plot(times, count_raw, color='blue', linewidth=2, label='Raw data')
+            
+        if self.show_uncertainty_var.get():
+            dose_arr = np.array(dose_raw, dtype=float)
+            valid_d_err = ~np.isnan(dose_err_arr)
+            if np.any(valid_d_err):
+                d_lo = np.maximum(0.0, dose_arr * (1.0 - dose_err_arr / 100.0))
+                d_hi = dose_arr * (1.0 + dose_err_arr / 100.0)
+                last_d_err = dose_err_arr[valid_d_err][-1]
+                self.axs[0].fill_between(
+                    times, d_lo, d_hi,
+                    where=valid_d_err,
+                    color='red', alpha=0.15, linewidth=0,
+                    label=f'Uncertainty (±{last_d_err:.1f} %)',
+                )
+
+            count_arr = np.array(count_raw, dtype=float)
+            valid_c_err = ~np.isnan(count_err_arr)
+            if np.any(valid_c_err):
+                c_lo = np.maximum(0.0, count_arr * (1.0 - count_err_arr / 100.0))
+                c_hi = count_arr * (1.0 + count_err_arr / 100.0)
+                last_c_err = count_err_arr[valid_c_err][-1]
+                self.axs[1].fill_between(
+                    times, c_lo, c_hi,
+                    where=valid_c_err,
+                    color='blue', alpha=0.15, linewidth=0,
+                    label=f'Uncertainty (±{last_c_err:.1f} %)',
+                )
 
         # --- Plot 3: Cumulative Session Dose ---
         dose_fmt = f"{session_dose[-1]:.1f}" if accum_unit == "nSv" else f"{session_dose[-1]:.4f}"

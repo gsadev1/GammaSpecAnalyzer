@@ -1,4 +1,7 @@
 # core/peak_analyzer.py
+import os
+import re
+import xml.etree.ElementTree as ET
 import pandas as pd
 import numpy as np
 from scipy.signal import find_peaks, savgol_filter, peak_widths
@@ -6,8 +9,249 @@ from scipy.optimize import curve_fit
 
 CS137_REF_ENERGY_KEV = 661.7
 
+def _xml_local_tag(tag):
+    """Strips optional XML namespace URI from an ElementTree tag."""
+    return tag.rsplit('}', 1)[-1] if isinstance(tag, str) else ""
+
+def _xml_find_first(elem, local_name, skip_tags=()):
+    """Depth-first search for the first descendant matching local_name, skipping subtrees in skip_tags."""
+    if elem is None:
+        return None
+    for child in elem:
+        tag = _xml_local_tag(child.tag)
+        if tag in skip_tags:
+            continue
+        if tag == local_name:
+            return child
+        found = _xml_find_first(child, local_name, skip_tags=skip_tags)
+        if found is not None:
+            return found
+    return None
+
+def _xml_find_all(elem, local_name, skip_tags=()):
+    """Depth-first search returning all descendants matching local_name, skipping subtrees in skip_tags."""
+    results = []
+    if elem is None:
+        return results
+    for child in elem:
+        tag = _xml_local_tag(child.tag)
+        if tag in skip_tags:
+            continue
+        if tag == local_name:
+            results.append(child)
+        results.extend(_xml_find_all(child, local_name, skip_tags=skip_tags))
+    return results
+
+def _parse_iso8601_duration(text):
+    """Parses an ISO-8601 duration (e.g. 'PT3600S', 'PT1H5M12.5S') or plain numeric seconds."""
+    if not text:
+        return None
+    s = str(text).strip()
+    try:
+        val = float(s)
+        return val if val > 0 else None
+    except ValueError:
+        pass
+
+    m = re.fullmatch(
+        r"P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?",
+        s,
+        re.IGNORECASE,
+    )
+    if not m or not any(m.groups()):
+        return None
+    days = float(m.group(1) or 0.0)
+    hours = float(m.group(2) or 0.0)
+    mins = float(m.group(3) or 0.0)
+    secs = float(m.group(4) or 0.0)
+    total = days * 86400.0 + hours * 3600.0 + mins * 60.0 + secs
+    return total if total > 0 else None
+
+def _decode_n42_channel_data(text, compression=None):
+    """Decodes whitespace-separated N42.42 ChannelData (supporting optional CountedZeroes compression)."""
+    tokens = str(text or "").strip().split()
+    raw_vals = [int(round(float(tok))) for tok in tokens]
+    if compression and "zero" in str(compression).lower():
+        expanded = []
+        i = 0
+        n = len(raw_vals)
+        while i < n:
+            if raw_vals[i] == 0 and (i + 1) < n:
+                expanded.extend([0] * max(0, raw_vals[i + 1]))
+                i += 2
+            else:
+                expanded.append(raw_vals[i])
+                i += 1
+        return expanded
+    return raw_vals
+
+def _normalize_xml_detector_model(name):
+    """Maps Radiacode XML device names (e.g. 'RadiaCode-110') to GSA preset labels when recognized."""
+    if not name:
+        return None
+    clean = str(name).strip()
+    low = clean.lower()
+    if "103g" in low:
+        return "Radiacode 103G"
+    if "110" in low and ("radia" in low or "rc" in low):
+        return "Radiacode 110"
+    if "103" in low and ("radia" in low or "rc" in low):
+        return "Radiacode 103"
+    if "102" in low and ("radia" in low or "rc" in low):
+        return "Radiacode 102"
+    return clean
+
+def _parse_xml_spectrum(filepath):
+    """Parses Radiacode/BecqMoni (<ResultDataFile>) and ANSI N42.42 (<RadInstrumentData>) XML spectra."""
+    with open(filepath, 'r', encoding='utf-8-sig', errors='ignore') as f:
+        xml_text = f.read()
+
+    root = ET.fromstring(xml_text)
+    counts = []
+    coeffs = []
+    channel_energies = None
+    accum_time_sec = None
+    detector_model = None
+
+    # --- Format 1: Radiacode / BecqMoni / InterSpec (<ResultDataFile> / <EnergySpectrum>) ---
+    spec_node = _xml_find_first(root, "EnergySpectrum", skip_tags=("BackgroundEnergySpectrum",))
+    if spec_node is None:
+        spec_node = _xml_find_first(root, "BackgroundEnergySpectrum")
+
+    if spec_node is not None:
+        spec_data = _xml_find_first(spec_node, "Spectrum") or spec_node
+        dp_nodes = _xml_find_all(spec_data, "DataPoint")
+        counts = [int(round(float(dp.text.strip()))) for dp in dp_nodes if dp.text and dp.text.strip()]
+
+        # Energy calibration coefficients (ascending order: a0, a1, a2, ...)
+        cal_node = _xml_find_first(spec_node, "EnergyCalibration")
+        if cal_node is None:
+            cal_node = _xml_find_first(root, "EnergyCalibration", skip_tags=("BackgroundEnergySpectrum",))
+        if cal_node is not None:
+            coef_nodes = _xml_find_all(cal_node, "Coefficient")
+            coeffs = [float(c.text.strip()) for c in coef_nodes if c.text and c.text.strip()]
+
+        # Accumulation / measurement time [s]
+        for t_tag in ("MeasurementTime", "LiveTime", "RealTime"):
+            t_node = _xml_find_first(spec_node, t_tag)
+            if t_node is not None and t_node.text and t_node.text.strip():
+                t_val = _parse_iso8601_duration(t_node.text)
+                if t_val is not None:
+                    accum_time_sec = t_val
+                    break
+
+        # Detector model name
+        dev_ref = _xml_find_first(root, "DeviceConfigReference", skip_tags=("BackgroundEnergySpectrum",))
+        if dev_ref is not None:
+            name_node = _xml_find_first(dev_ref, "Name")
+            if name_node is not None and name_node.text and name_node.text.strip():
+                detector_model = _normalize_xml_detector_model(name_node.text)
+        if not detector_model:
+            for m_tag in ("DeviceName", "DetectorName", "RadInstrumentModelName"):
+                m_node = _xml_find_first(root, m_tag)
+                if m_node is not None and m_node.text and m_node.text.strip():
+                    detector_model = _normalize_xml_detector_model(m_node.text)
+                    break
+
+    # --- Format 2: ANSI N42.42 (<RadInstrumentData> / <ChannelData>) ---
+    if not counts:
+        measurements = _xml_find_all(root, "RadMeasurement")
+        chosen_meas = None
+        for meas in measurements:
+            cls_node = _xml_find_first(meas, "MeasurementClassCode")
+            cls_txt = (cls_node.text or "").strip().lower() if cls_node is not None else ""
+            if _xml_find_first(meas, "ChannelData") is not None:
+                if cls_txt == "foreground":
+                    chosen_meas = meas
+                    break
+                if chosen_meas is None and cls_txt != "background":
+                    chosen_meas = meas
+        if chosen_meas is None and measurements:
+            chosen_meas = next((m for m in measurements if _xml_find_first(m, "ChannelData") is not None), None)
+
+        search_scope = chosen_meas if chosen_meas is not None else root
+        n42_spec = _xml_find_first(search_scope, "Spectrum") or search_scope
+        ch_node = _xml_find_first(n42_spec, "ChannelData")
+        if ch_node is not None and ch_node.text and ch_node.text.strip():
+            comp = ch_node.attrib.get("compressionCode") or ch_node.attrib.get("CompressionCode")
+            counts = _decode_n42_channel_data(ch_node.text, compression=comp)
+
+            # Resolve EnergyCalibration by reference id if present, otherwise first available
+            cal_ref = n42_spec.attrib.get("energyCalibrationReference")
+            cal_node = None
+            if cal_ref:
+                for cand in _xml_find_all(root, "EnergyCalibration"):
+                    if cand.attrib.get("id") == cal_ref:
+                        cal_node = cand
+                        break
+            if cal_node is None:
+                cal_node = _xml_find_first(search_scope, "EnergyCalibration") or _xml_find_first(root, "EnergyCalibration")
+
+            if cal_node is not None:
+                cv_node = _xml_find_first(cal_node, "CoefficientValues")
+                ce_node = _xml_find_first(cal_node, "ChannelEnergies")
+                if cv_node is not None and cv_node.text and cv_node.text.strip():
+                    coeffs = [float(tok) for tok in cv_node.text.strip().split()]
+                elif ce_node is not None and ce_node.text and ce_node.text.strip():
+                    channel_energies = [float(tok) for tok in ce_node.text.strip().split()]
+
+            for t_tag in ("LiveTimeDuration", "RealTimeDuration", "MeasurementTime"):
+                t_node = _xml_find_first(n42_spec, t_tag) or _xml_find_first(search_scope, t_tag)
+                if t_node is not None and t_node.text and t_node.text.strip():
+                    t_val = _parse_iso8601_duration(t_node.text)
+                    if t_val is not None:
+                        accum_time_sec = t_val
+                        break
+
+            m_node = _xml_find_first(root, "RadInstrumentModelName")
+            if m_node is not None and m_node.text and m_node.text.strip():
+                detector_model = _normalize_xml_detector_model(m_node.text)
+
+    if not counts:
+        raise ValueError(f"No spectrum channel counts (<DataPoint> or <ChannelData>) found in XML file: {filepath}")
+
+    n_ch = len(counts)
+    channels = np.arange(n_ch, dtype=np.int64)
+
+    if channel_energies is not None and len(channel_energies) in (n_ch, n_ch + 1):
+        energies = np.asarray(channel_energies[:n_ch], dtype=np.float64)
+    elif coeffs:
+        ch_f = channels.astype(np.float64)
+        energies = np.zeros(n_ch, dtype=np.float64)
+        for power, coef in enumerate(coeffs):
+            energies += coef * (ch_f ** power)
+    else:
+        # Leave at 0.0 so MainWindow._apply_calibration(force=False) returns to active UI calibration
+        energies = np.zeros(n_ch, dtype=np.float64)
+
+    df = pd.DataFrame({
+        "channel": channels,
+        "energy": energies,
+        "count": np.asarray(counts, dtype=np.int64),
+    })
+    meta = {
+        "detector_model": detector_model,
+        "accumulation_time_sec": accum_time_sec,
+        "coeffs": coeffs,
+    }
+    return df, meta
+
+def parse_xml_spectrum_metadata(filepath):
+    """Extracts detector model, accumulation time [s], and calibration coefficients from an XML/N42 spectrum."""
+    try:
+        _, meta = _parse_xml_spectrum(filepath)
+        return meta
+    except Exception as e:
+        print(f"Notice: Could not parse XML metadata from {filepath}: {e}")
+        return {}
+
 def load_spectrum_file(filepath):
-    """Parses a single spectrum CSV/TXT file and normalizes column names and dtypes."""
+    """Parses a single spectrum CSV/TXT/XML/N42 file and normalizes column names and dtypes."""
+    ext = os.path.splitext(str(filepath))[1].lower()
+    if ext in (".xml", ".n42"):
+        df, _ = _parse_xml_spectrum(filepath)
+        return df
+
     df = pd.read_csv(filepath, sep=None, engine='python', comment='#')
 
     # 1. Strip whitespace and convert to lowercase

@@ -176,6 +176,8 @@ class DetectorBridge:
             'battery': None,
             'accumulated_dose': None,
             'dose_duration': None,
+            'cps_err_pct': None,
+            'dose_rate_err_pct': None,
         }
 
     def _release_usb_resources(self):
@@ -321,20 +323,25 @@ class DetectorBridge:
             return None, 0.0
         
     def _prime_telemetry_cache(self):
-        """Drains initial DATA_BUF on connect so connect-time RareData is cached before wrap-around."""
+        """Drains initial DATA_BUF on connect so connect-time RareData and uncertainties are cached."""
         if not self.is_connected or self.device is None:
             return
         try:
             data = self.device.data_buf()
             if data:
                 for item in data:
+                    if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
+                        self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
+                    if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
+                        self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
+
                     if type(item).__name__ == 'RareData':
                         self._telemetry_cache['battery'] = float(item.charge_level)
                         self._telemetry_cache['temperature'] = float(item.temperature)
                         self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0
                         self._telemetry_cache['dose_duration'] = int(item.duration)
         except Exception as e:
-            print(f"Initial Telemetry Prime Notice: {e}")    
+            print(f"Initial Telemetry Prime Notice: {e}")
 
     def read_temperature(self):
         """Reads the onboard AS6212-AWLT temperature sensor via VSFR.TEMP_degC."""
@@ -350,7 +357,7 @@ class DetectorBridge:
             return None
 
     def fetch_live_telemetry(self):
-        """Fetches CPS, dose rate, periodic temperature (10 s), and cached RareData."""
+        """Fetches CPS, dose rate, relative uncertainties (%), periodic temperature (10 s), and cached RareData."""
         if not self.is_connected or self.device is None:
             return None
         try:
@@ -362,6 +369,10 @@ class DetectorBridge:
                         cps = float(item.count_rate)
                     if hasattr(item, 'dose_rate'):
                         dose = float(item.dose_rate) * 10000.0  # R/h -> uSv/h
+                    if hasattr(item, 'count_rate_err') and item.count_rate_err is not None:
+                        self._telemetry_cache['cps_err_pct'] = float(item.count_rate_err)
+                    if hasattr(item, 'dose_rate_err') and item.dose_rate_err is not None:
+                        self._telemetry_cache['dose_rate_err_pct'] = float(item.dose_rate_err)
 
                     if type(item).__name__ == 'RareData':
                         self._telemetry_cache['battery'] = float(item.charge_level)
