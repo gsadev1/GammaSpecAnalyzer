@@ -1,5 +1,7 @@
 # ui/results_panel.py
 import tkinter as tk
+import time
+from PIL import Image, ImageDraw, ImageTk
 from tkinter import ttk, filedialog, messagebox
 import pandas as pd
 from core.peak_analyzer import apply_activity
@@ -10,11 +12,39 @@ class ResultsPanel(ttk.LabelFrame):
         super().__init__(parent, text=" Data Table ", padding=5)
         self.controller = controller
         self.sort_dirs = {}
+        self._spinner_job = None
+        self._spinner_start_t = 0.0
+        self._spinner_frames = self._build_radiation_spinner_frames(size=22, n_frames=24)
         self._create_layout()
 
     def _create_layout(self):
         self.report_frame = ttk.LabelFrame(self, text=" Report ", padding=5)
         self.report_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=5)
+
+        # Controlled-measurement progress block (hidden until a controlled measurement starts)
+        self.meas_progress_frame = ttk.Frame(self.report_frame)
+        self.meas_header_row = ttk.Frame(self.meas_progress_frame)
+        self.meas_header_row.pack(fill=tk.X, anchor='w')
+
+        self.meas_primary_label = ttk.Label(
+            self.meas_header_row, font=('Consolas', 9, 'bold'), justify=tk.LEFT, text=""
+        )
+        self.meas_primary_label.pack(side=tk.LEFT, anchor='w')
+
+        self.meas_spinner_label = ttk.Label(
+            self.meas_header_row, image=self._spinner_frames[0]
+        )
+
+        self.meas_progressbar = ttk.Progressbar(
+            self.meas_progress_frame, orient='horizontal', mode='determinate', maximum=100.0
+        )
+        self.meas_progressbar.pack(fill=tk.X, pady=(2, 3))
+        self.meas_secondary_label = ttk.Label(
+            self.meas_progress_frame, font=('Consolas', 9), justify=tk.LEFT, text=""
+        )
+        self.meas_secondary_label.pack(fill=tk.X, anchor='w')
+        ttk.Separator(self.meas_progress_frame, orient='horizontal').pack(fill=tk.X, pady=(4, 2))
+
         self.report_label = ttk.Label(self.report_frame, font=('Consolas', 9), justify=tk.LEFT, text=self.controller.current_peak_report)
         self.report_label.pack(fill=tk.X, anchor='w', padx=5, pady=2)
 
@@ -47,6 +77,104 @@ class ResultsPanel(ttk.LabelFrame):
 
     def set_report(self, text):
         self.report_label.configure(text=text)
+        
+    @staticmethod
+    def _build_radiation_spinner_frames(size=22, n_frames=24):
+        """Pre-renders 8x supersampled, anti-aliased ISO radiation trefoil frames across 120° symmetry."""
+        scale = 8
+        hi = size * scale
+        cx = cy = hi / 2.0
+        r_badge = hi * 0.45
+        r_outer = hi * 0.36
+        r_inner = hi * 0.135
+        r_core = hi * 0.082
+        rim_w = max(2, int(round(scale * 0.85)))
+
+        yellow = (250, 204, 21, 255)   # ISO safety yellow
+        black = (17, 24, 39, 255)      # Deep charcoal-black
+        resample = getattr(getattr(Image, 'Resampling', Image), 'LANCZOS', Image.BICUBIC)
+
+        frames = []
+        for i in range(n_frames):
+            # Pillow angles increase clockwise; 120° covers one full 3-fold symmetry cycle
+            base_angle = (i * 120.0) / n_frames
+            img = Image.new("RGBA", (hi, hi), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(img)
+
+            # Circular yellow hazard badge with crisp dark rim
+            draw.ellipse(
+                (cx - r_badge, cy - r_badge, cx + r_badge, cy + r_badge),
+                fill=yellow,
+                outline=black,
+                width=rim_w,
+            )
+
+            # Three 60-degree trefoil blades
+            for offset in (0.0, 120.0, 240.0):
+                a0 = base_angle + offset
+                draw.pieslice(
+                    (cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer),
+                    start=a0,
+                    end=a0 + 60.0,
+                    fill=black,
+                )
+
+            # Yellow moat + black center core
+            draw.ellipse(
+                (cx - r_inner, cy - r_inner, cx + r_inner, cy + r_inner),
+                fill=yellow,
+            )
+            draw.ellipse(
+                (cx - r_core, cy - r_core, cx + r_core, cy + r_core),
+                fill=black,
+            )
+
+            frames.append(ImageTk.PhotoImage(img.resize((size, size), resample=resample)))
+        return frames
+
+    def _animate_spinner(self):
+        # Wall-clock driven rotation (120° every 1.2 s -> 1 full turn every 3.6 s)
+        elapsed = time.monotonic() - self._spinner_start_t
+        n = len(self._spinner_frames)
+        idx = int((elapsed / 1.2) * n) % n
+        self.meas_spinner_label.configure(image=self._spinner_frames[idx])
+        self._spinner_job = self.after(50, self._animate_spinner)
+
+    def start_measurement_spinner(self):
+        if not self.meas_spinner_label.winfo_ismapped():
+            self.meas_spinner_label.pack(side=tk.LEFT, padx=(6, 0))
+        if self._spinner_job is None:
+            self._spinner_start_t = time.monotonic()
+            self.meas_spinner_label.configure(image=self._spinner_frames[0])
+            self._spinner_job = self.after(50, self._animate_spinner)
+
+    def stop_measurement_spinner(self):
+        if self._spinner_job is not None:
+            try:
+                self.after_cancel(self._spinner_job)
+            except Exception:
+                pass
+            self._spinner_job = None
+        if self.meas_spinner_label.winfo_ismapped():
+            self.meas_spinner_label.pack_forget()
+
+    def show_measurement_progress(self, primary_text, pct, secondary_text, spinning=False):
+        """Displays and updates the controlled-measurement progress bar above the report text."""
+        self.meas_primary_label.configure(text=primary_text)
+        self.meas_progressbar['value'] = max(0.0, min(100.0, float(pct)))
+        self.meas_secondary_label.configure(text=secondary_text)
+        if not self.meas_progress_frame.winfo_ismapped():
+            self.meas_progress_frame.pack(fill=tk.X, padx=5, pady=(2, 4), before=self.report_label)
+        if spinning:
+            self.start_measurement_spinner()
+        else:
+            self.stop_measurement_spinner()
+
+    def hide_measurement_progress(self):
+        """Hides the controlled-measurement progress block and stops the spinner."""
+        self.stop_measurement_spinner()
+        if self.meas_progress_frame.winfo_ismapped():
+            self.meas_progress_frame.pack_forget()
 
     def update_peaks(self):
         self.config(text=" Identified photopeaks ")
@@ -342,6 +470,88 @@ class ResultsPanel(ttk.LabelFrame):
         except Exception as e:
             messagebox.showerror("Save Error", f"An error occurred:\n{str(e)}")
 
+    def export_peaks_table_to_path(self, filepath):
+        """Exports the identified photopeaks table directly from results_df with metadata header."""
+        df_res = getattr(self.controller, 'results_df', None)
+        if df_res is None or df_res.empty:
+            raise ValueError("No identified photopeaks available to save.")
+
+        if getattr(self.controller, "is_live_data_active", False):
+            t = getattr(self.controller, "accumulation_time_sec", 0.0)
+        else:
+            try:
+                t = float(self.controller.time_var.get())
+            except (AttributeError, ValueError, TypeError, tk.TclError):
+                t = getattr(self.controller, "accumulation_time_sec", 0.0)
+        if t <= 0.0:
+            t = getattr(self.controller, "accumulation_time_sec", 0.0)
+        if t <= 0.0:
+            t = 1.0
+
+        df_copy = df_res.copy()
+        model_name = getattr(self.controller, 'detector_model', 'Radiacode 110')
+        apply_activity(df_copy, t, model_name)
+
+        headings = [
+            "N°", "Isotope", "Type", "Meas_E [keV]", "Lib_E [keV]", "Diff [keV]",
+            "Intensity [%]", "Sigma [-]", "Lib_FWHM [keV]", "Meas_FWHM [keV]",
+            "Rayleigh [-]", "Area [cts]", "Activity [Bq]",
+        ]
+        rows = []
+        for i, (_, row) in enumerate(df_copy.iterrows(), start=1):
+            area = float(row.get("Area", 0.0))
+            if pd.isna(area):
+                area = 0.0
+            activity = float(row.get("Activity", 0.0))
+            if pd.isna(activity):
+                activity = 0.0
+            rows.append((
+                i,
+                row.get("Isotope", ""),
+                row.get("Type", "Gamma"),
+                row.get("Measured_E", 0.0),
+                row.get("Lib_E", 0.0),
+                row.get("Diff", 0.0),
+                row.get("Intensity", 0.0),
+                row.get("Sigma", 0.0),
+                row.get("Expected_FWHM", 0.0),
+                row.get("Measured_FWHM", 0.0),
+                row.get("Rayleigh", 0.0),
+                area,
+                f"{activity:.2f}",
+            ))
+
+        export_df = pd.DataFrame(rows, columns=headings)
+        with open(filepath, "w", newline="", encoding="utf-8") as f:
+            f.write(self._generate_metadata_header(is_track=False))
+            if filepath.lower().endswith('.csv'):
+                export_df.to_csv(f, index=False)
+            else:
+                f.write(export_df.to_string(index=False))
+                
+    def export_spectrum_to_path(self, filepath):
+        """Exports the current spectrum with full GammaSpecAnalyzer metadata header directly to filepath."""
+        if self.controller.df_sample is None or self.controller.df_sample.empty:
+            raise ValueError("There is no spectrum data available to save.")
+
+        df_raw = self.controller.df_sample.copy()
+        col_map = {}
+        for col in df_raw.columns:
+            col_lower = str(col).lower()
+            if 'chan' in col_lower:
+                col_map[col] = 'Channel [-]'
+            elif 'energ' in col_lower:
+                col_map[col] = 'Energy [keV]'
+            elif 'count' in col_lower or 'cts' in col_lower:
+                col_map[col] = 'Counts [-]'
+
+        df_export = df_raw[list(col_map.keys())].rename(columns=col_map)
+        sep = ';' if filepath.endswith('.csv') else '\t'
+
+        with open(filepath, 'w', newline='', encoding='utf-8') as f:
+            f.write(self._generate_metadata_header())
+            df_export.to_csv(f, sep=sep, index=False)
+
     def _save_spectrum(self):
         # 1. Sanity check: prevent crash if user saves before hardware connects
         if self.controller.df_sample is None or self.controller.df_sample.empty:
@@ -357,29 +567,8 @@ class ResultsPanel(ttk.LabelFrame):
             return
 
         try:
-            df_raw = self.controller.df_sample.copy()
-            # Dynamically hunt for the columns regardless of lowercase/uppercase/plural
-            col_map = {}
-            for col in df_raw.columns:
-                col_lower = str(col).lower()
-                if 'chan' in col_lower:
-                    col_map[col] = 'Channel [-]'
-                elif 'energ' in col_lower:
-                    col_map[col] = 'Energy [keV]'
-                elif 'count' in col_lower or 'cts' in col_lower:
-                    col_map[col] = 'Counts [-]'
-
-            # Filter dataframe to only our matched columns and apply the clean headers
-            df_export = df_raw[list(col_map.keys())].rename(columns=col_map)
-
-            sep = ';' if filepath.endswith('.csv') else '\t'
-
-            with open(filepath, 'w', newline='', encoding='utf-8') as f:
-                f.write(self._generate_metadata_header())
-                df_export.to_csv(f, sep=sep, index=False)
-
+            self.export_spectrum_to_path(filepath)
             messagebox.showinfo("Success", f"Spectrum saved successfully to:\n{filepath}")
-
         except Exception as e:
             messagebox.showerror("Export Error", f"Failed to save spectrum:\n{str(e)}")
 
