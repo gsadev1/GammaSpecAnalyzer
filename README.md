@@ -93,7 +93,6 @@ Full mathematical formulations, architecture notes, and worked field examples ar
 
 - **Monte Carlo code emulator for the Linux release:** An additional emulator to integrate [**OpenMC**](https://docs.openmc.org/en/stable/) for future benchmarking and validation activities. The feature would enable the users to build a digital twin of a given experimental setup, e.g. Marinelli beakers, and to obtain custom geometric efficiency curves for improved activity calculations. 
 - **Improving the full-energy peak efficiency (FEPE):** The v1.0 activity calculation features a rudimentary two-stage FEPE correlation, using K-40 and a Marinelli geometry  a more appropriate correlation would be derived to replace the existing approach.
-- **Quality-of-life improvements in the UI:** More interactive features, e.g. calibration-curve preference presets will be implemented. At the moment the calibration relies on uniform weights regarding the channel-energy anchor pairs. The preference presets would deploy various weight schemes to favour low-, mid- and high-energy anchors should the user focus on one of these regions. Ultimately the user could also provide a custom ROI with a minimum and maximum energy value.
 
 ---
 
