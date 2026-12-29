@@ -16,25 +16,27 @@ except ImportError:
     HAS_MAPVIEW = False
 
 class MapScaleBar(tk.Canvas):
-    """A Web Mercator scale ruler with multi-attribute coordinate sniffing."""
-    def __init__(self, map_widget, parent_container, **kwargs):
+    """A Web Mercator scale ruler supporting Metric (m/km) and Imperial (ft/mi)."""
+    def __init__(self, map_widget, parent_container, controller=None, **kwargs):
         super().__init__(
-            parent_container, width=140, height=26, bg="#ffffff", 
+            parent_container, width=140, height=26, bg="#ffffff",
             highlightthickness=1, highlightbackground="#444444", **kwargs
         )
         self.map_widget = map_widget
+        self.controller = controller
         self._loop()
 
     def _loop(self):
         self.delete("all")
         try:
-            # Safe coordinate sniff (Defaults to 45.1° N — Croatia's exact mid-latitude)
             lat = 45.1
             for attr in ("get_position", "position", "_position", "last_position"):
                 val = getattr(self.map_widget, attr, None)
                 if callable(val):
-                    try: val = val()
-                    except Exception: continue
+                    try:
+                        val = val()
+                    except Exception:
+                        continue
                 if isinstance(val, (list, tuple)) and len(val) >= 2:
                     lat = float(val[0])
                     break
@@ -47,25 +49,37 @@ class MapScaleBar(tk.Canvas):
                     break
 
             m_per_px = (40075016.686 * math.cos(math.radians(lat))) / (256 * (2 ** zoom))
-            target_m = 80 * m_per_px
+            is_imp = bool(self.controller and hasattr(self.controller, 'units') and self.controller.units.is_imperial)
 
-            steps = [
-                1, 2, 5, 10, 20, 50, 100, 200, 500, 
-                1000, 2000, 5000, 10000, 20000, 50000, 
-                100000, 200000, 500000, 1000000, 2000000, 5000000
-            ]
-            snapped_m = min(steps, key=lambda x: abs(x - target_m))
-            bar_px = int(snapped_m / m_per_px)
+            if is_imp:
+                ft_per_px = m_per_px * 3.280839895013123
+                target_ft = 80 * ft_per_px
+                steps_ft = [
+                    5, 10, 20, 50, 100, 200, 500, 1000, 2000,
+                    5280, 10560, 26400, 52800, 105600, 264000,
+                    528000, 1056000, 2640000, 5280000, 10560000, 26400000,
+                ]
+                snapped_ft = min(steps_ft, key=lambda x: abs(x - target_ft))
+                bar_px = int(snapped_ft / ft_per_px)
+                lbl = f"{snapped_ft} ft" if snapped_ft < 5280 else f"{int(round(snapped_ft / 5280))} mi"
+            else:
+                target_m = 80 * m_per_px
+                steps_m = [
+                    1, 2, 5, 10, 20, 50, 100, 200, 500,
+                    1000, 2000, 5000, 10000, 20000, 50000,
+                    100000, 200000, 500000, 1000000, 2000000, 5000000,
+                ]
+                snapped_m = min(steps_m, key=lambda x: abs(x - target_m))
+                bar_px = int(snapped_m / m_per_px)
+                lbl = f"{snapped_m} m" if snapped_m < 1000 else f"{int(snapped_m / 1000)} km"
 
-            lbl = f"{snapped_m} m" if snapped_m < 1000 else f"{int(snapped_m/1000)} km"
             x1 = (140 - bar_px) // 2
             x2 = x1 + bar_px
 
-            self.create_line(x1, 18, x2, 18, width=2, fill="#000000")       
-            self.create_line(x1, 14, x1, 22, width=2, fill="#000000")   
-            self.create_line(x2, 14, x2, 22, width=2, fill="#000000")   
+            self.create_line(x1, 18, x2, 18, width=2, fill="#000000")
+            self.create_line(x1, 14, x1, 22, width=2, fill="#000000")
+            self.create_line(x2, 14, x2, 22, width=2, fill="#000000")
             self.create_text(70, 8, text=lbl, font=("Arial", 8, "bold"), fill="#000000")
-
         except Exception:
             pass
 
@@ -173,11 +187,12 @@ class MapTab(ttk.Frame):
         slider_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=5)
         
         ttk.Label(slider_frame, text="Variable:").pack(side=tk.LEFT, padx=(5, 2))
-        self.map_data_var = tk.StringVar(value="Dose Rate [nSv/h]")
-        
-        cb_map = ttk.Combobox(slider_frame, textvariable=self.map_data_var, values=["Dose Rate [nSv/h]", "Count Rate [cps]", "Accuracy [m]", "Temperature [°C]"], state="readonly", width=18)
-        cb_map.pack(side=tk.LEFT, padx=5)
-        cb_map.bind("<<ComboboxSelected>>", self.on_map_data_changed)
+        init_choices = self._get_var_choices()
+        self.map_data_var = tk.StringVar(value=init_choices[0])
+
+        self.cb_map = ttk.Combobox(slider_frame, textvariable=self.map_data_var, values=init_choices, state="readonly", width=19)
+        self.cb_map.pack(side=tk.LEFT, padx=5)
+        self.cb_map.bind("<<ComboboxSelected>>", self.on_map_data_changed)
         
         ttk.Label(slider_frame, text="Opacity:").pack(side=tk.LEFT, padx=(15, 2))
         self.map_alpha_var = tk.DoubleVar(value=1.0)
@@ -188,14 +203,14 @@ class MapTab(ttk.Frame):
         self.map_size_var = tk.IntVar(value=7)
         ttk.Scale(slider_frame, from_=2, to=24, variable=self.map_size_var, command=self.on_map_slider_move, length=80).pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(slider_frame, text="Min. limit:").pack(side=tk.LEFT, padx=(15, 2))
+        ttk.Label(slider_frame, text="Variable min.:").pack(side=tk.LEFT, padx=(15, 2))
         self.vmin_val_label = ttk.Label(slider_frame, text="0.0", width=6)
         self.vmin_val_label.pack(side=tk.LEFT)
         self.vmin_var = tk.DoubleVar(value=0)
         self.vmin_slider = ttk.Scale(slider_frame, from_=0, to=1000, variable=self.vmin_var, command=self.on_map_slider_move, length=120)
         self.vmin_slider.pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(slider_frame, text="Max. limit:").pack(side=tk.LEFT, padx=(15, 2))
+        ttk.Label(slider_frame, text="Variable max.:").pack(side=tk.LEFT, padx=(15, 2))
         self.vmax_val_label = ttk.Label(slider_frame, text="1000.0", width=6)
         self.vmax_val_label.pack(side=tk.LEFT)
         self.vmax_var = tk.DoubleVar(value=1000)
@@ -262,7 +277,7 @@ class MapTab(ttk.Frame):
         self.map_widget.canvas.bind("<ButtonRelease-1>", self._on_map_left_release, add="+")
         
         # Floating Overlays anchored to map_wrapper (immune to map tile-erasing)
-        self.scale_bar = MapScaleBar(self.map_widget, map_wrapper)
+        self.scale_bar = MapScaleBar(self.map_widget, map_wrapper, controller=self.controller)
         self.scale_bar.place(relx=0.98, rely=0.96, anchor="se")
         # Credit to  OpenStreetMap guys
         self.osm_credit = tk.Label(
@@ -312,6 +327,59 @@ class MapTab(ttk.Frame):
         self.map_highlight_marker = None
         self.measure_markers = []
 
+    def _get_var_choices(self):
+        u = self.controller.units
+        return [
+            f"Dose Rate [{u.track_dose_rate_unit()}]",
+            "Count Rate [cps]",
+            f"Accuracy [{u.acc_unit()}]",
+            f"Temperature [{u.temp_unit()}]",
+        ]
+
+    def _active_var_key(self):
+        sel = self.map_data_var.get() if hasattr(self, 'map_data_var') else ""
+        if sel.startswith("Dose Rate"):
+            return "dose"
+        if sel.startswith("Accuracy"):
+            return "acc"
+        if sel.startswith("Temperature"):
+            return "temp"
+        return "cps"
+
+    def select_dose_rate_variable(self):
+        choices = self._get_var_choices()
+        if hasattr(self, 'cb_map'):
+            self.cb_map.config(values=choices)
+        if hasattr(self, 'map_data_var'):
+            self.map_data_var.set(choices[0])
+
+    def apply_units(self):
+        """Updates map variable labels, colorbar, markers, and A-B card to the active unit system."""
+        if not HAS_MAPVIEW:
+            return
+        key = self._active_var_key()
+        choices = self._get_var_choices()
+        idx_map = {"dose": 0, "cps": 1, "acc": 2, "temp": 3}
+        if hasattr(self, 'cb_map'):
+            self.cb_map.config(values=choices)
+        if hasattr(self, 'map_data_var'):
+            self.map_data_var.set(choices[idx_map[key]])
+
+        u = self.controller.units
+        if key == "dose":
+            self.cbar_label_text = f"H - effective dose [{u.track_dose_rate_unit()}]"
+        elif key == "acc":
+            self.cbar_label_text = f"Accuracy [{u.acc_unit()}]"
+        elif key == "temp":
+            self.cbar_label_text = f"Temperature [{u.temp_unit()}]"
+        else:
+            self.cbar_label_text = "A - count rate [cps]"
+
+        if self.controller.current_track_df is not None and not self.controller.current_track_df.empty:
+            self.on_map_data_changed()
+        else:
+            self.draw_colorbar()
+
     def on_map_data_changed(self, event=None):
         if not HAS_MAPVIEW or self.controller.current_track_df is None: return
         
@@ -321,15 +389,17 @@ class MapTab(ttk.Frame):
             self.cbar_canvas.delete("all")
             return
             
-        if self.map_data_var.get() == "Dose Rate [nSv/h]":
-            vals = df['dose'].values * 10
-            self.cbar_label_text = "H - effective dose [nSv/h]"
-        elif self.map_data_var.get() == "Accuracy [m]":
-            vals = df['accuracy'].values
-            self.cbar_label_text = "Accuracy [m]"
-        elif self.map_data_var.get() == "Temperature [°C]":
-            vals = df['temperature'].values
-            self.cbar_label_text = "Temperature [°C]"
+        u = self.controller.units
+        key = self._active_var_key()
+        if key == "dose":
+            vals = u.rctrk_raw_to_track_dose_rate(df['dose'].values)
+            self.cbar_label_text = f"H - effective dose [{u.track_dose_rate_unit()}]"
+        elif key == "acc":
+            vals = u.meters_to_acc(df['accuracy'].values)
+            self.cbar_label_text = f"Accuracy [{u.acc_unit()}]"
+        elif key == "temp":
+            vals = u.temp_from_c(df['temperature'].values)
+            self.cbar_label_text = f"Temperature [{u.temp_unit()}]"
         else:
             vals = df['cps'].values
             self.cbar_label_text = "A - count rate [cps]"
@@ -372,12 +442,14 @@ class MapTab(ttk.Frame):
 
         lats, lons = df['lat'].values, df['lon'].values
 
-        if self.map_data_var.get() == "Dose Rate [nSv/h]":
-            vals = df['dose'].values * 10
-        elif self.map_data_var.get() == "Accuracy [m]":
-            vals = df['accuracy'].values
-        elif self.map_data_var.get() == "Temperature [°C]":
-            vals = df['temperature'].values
+        u = self.controller.units
+        key = self._active_var_key()
+        if key == "dose":
+            vals = u.rctrk_raw_to_track_dose_rate(df['dose'].values)
+        elif key == "acc":
+            vals = u.meters_to_acc(df['accuracy'].values)
+        elif key == "temp":
+            vals = u.temp_from_c(df['temperature'].values)
         else:
             vals = df['cps'].values
 
@@ -432,14 +504,19 @@ class MapTab(ttk.Frame):
         idx = np.argmin((lats - lat)**2 + (lons - lon)**2)
         n_lat, n_lon = lats[idx], lons[idx]
         
-        if self.map_data_var.get() == "Dose Rate [nSv/h]":
-            val, unit = self.controller.current_track_df['dose'].values[idx] * 10, "nSv/h"
-        elif self.map_data_var.get() == "Accuracy [m]":
-            val, unit = self.controller.current_track_df['accuracy'].values[idx], "m"
-        elif self.map_data_var.get() == "Temperature [°C]":
-            val, unit = self.controller.current_track_df['temperature'].values[idx], "°C"
+        u = self.controller.units
+        key = self._active_var_key()
+        if key == "dose":
+            val = u.rctrk_raw_to_track_dose_rate(float(self.controller.current_track_df['dose'].values[idx]))
+            unit = u.track_dose_rate_unit()
+        elif key == "acc":
+            val = u.meters_to_acc(float(self.controller.current_track_df['accuracy'].values[idx]))
+            unit = u.acc_unit()
+        elif key == "temp":
+            val = u.temp_from_c(float(self.controller.current_track_df['temperature'].values[idx]))
+            unit = u.temp_unit()
         else:
-            val, unit = self.controller.current_track_df['cps'].values[idx], "CPS"
+            val, unit = float(self.controller.current_track_df['cps'].values[idx]), "cps"
             
         def _remove_rc_marker(marker):
             try: marker.delete()
@@ -812,23 +889,19 @@ class MapTab(ttk.Frame):
         )
         self.measure_markers = [m_a, m_b]
 
-        dist_m = stats['distance_m']
-        dist_str = f"{dist_m / 1000.0:.3f} km" if dist_m >= 1000.0 else f"{dist_m:.1f} m"
-
-        acc_nsv = stats['acc_dose_nsv']
-        if acc_nsv is None:
-            dose_str = "N/A"
-        elif acc_nsv >= 1000.0:
-            dose_str = f"{acc_nsv / 1000.0:.3f} µSv"
-        else:
-            dose_str = f"{acc_nsv:.2f} nSv"
+        u = self.controller.units
+        dist_str = u.format_segment_distance(stats['distance_m'])
+        dose_str = u.format_segment_dose(stats['acc_dose_nsv'])
+        d_mean = u.nsvh_to_track_dose_rate(stats['dose_mean_nsv_h'])
+        d_max = u.nsvh_to_track_dose_rate(stats['dose_max_nsv_h'])
+        d_unit = u.track_dose_rate_unit()
 
         lines = [
             "Segment (A → B)",
             f"Track dist: {dist_str}",
             f"Duration  : {stats['duration_str']}",
             f"Acc. dose : {dose_str}",
-            f"Dose rate : {stats['dose_mean_nsv_h']:.1f} avg / {stats['dose_max_nsv_h']:.1f} max nSv/h",
+            f"Dose rate : {d_mean:.1f} avg / {d_max:.1f} max {d_unit}",
             f"Span      : {stats['t_start_str']}–{stats['t_end_str']} ({stats['n_points']} pts)",
         ]
         if stats['skipped_gaps'] > 0:

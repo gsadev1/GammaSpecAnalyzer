@@ -18,8 +18,9 @@ def is_radiacode_zero(text: str) -> bool:
     return bool(re.search(r"\bzero\b|\b(?:rc|radiacode)[\s\-_]*410\b", str(text), re.IGNORECASE))
 
 def _install_databuf_patch():
-    """Patches radiacode 0.4.0's 1-byte RealTimeData mismatch (<ffHHHB -> <ffHHHH) safely for RC-110 and PyInstaller."""
+    """Patches radiacode 0.4.0's DATA_BUF decoder for RC-110 / FW 4.15+ record layouts (PyInstaller-safe)."""
     try:
+        import struct
         import radiacode.radiacode as rc_mod
         import radiacode.decoders.databuf as db_mod
 
@@ -29,22 +30,58 @@ def _install_databuf_patch():
 
         last_diag_ts = [0.0]
 
+        def _looks_like_next_record(buf_bytes, offset, expected_seq, ref_ts):
+            if offset == len(buf_bytes):
+                return True
+            if offset + 7 > len(buf_bytes):
+                return False
+            b_seq, b_eid, b_gid, b_ts = struct.unpack_from('<BBBi', buf_bytes, offset)
+            if b_seq != expected_seq:
+                return False
+            if not ((b_eid == 0 and 0 <= b_gid <= 9) or (b_eid == 1 and 1 <= b_gid <= 3)):
+                return False
+            return ref_ts is None or abs(b_ts - ref_ts) <= 60000
+
         def _decode_rc110(br, base_time, ignore_errors=True):
             ret = []
             next_seq = None
+            last_ts = None
+            prev_hdr = None
             stop_reason = None
+
             while br.size() >= 7:
+                before_bytes = br.data()
                 seq, eid, gid, ts_offset = br.unpack('<BBBi')
                 dt = base_time + datetime.timedelta(milliseconds=ts_offset * 10)
+                is_valid_header = (eid == 0 and 0 <= gid <= 9) or (eid == 1 and 1 <= gid <= 3)
+
                 if next_seq is not None and next_seq != seq:
-                    stop_reason = f'seq jump at eid={eid} gid={gid} (expect {next_seq}, got {seq}, rem={br.size()}B)'
-                    if not ignore_errors:
-                        print(f'DATA_BUF {stop_reason}')
-                    break
+                    if not is_valid_header:
+                        if stop_reason is None:
+                            stop_reason = (
+                                f'seq jump at eid={eid} gid={gid} after prev={prev_hdr} '
+                                f'(expect {next_seq}, got {seq}, rem={br.size()}B, '
+                                f'hex={before_bytes[:16].hex(" ")})'
+                            )
+                        if not ignore_errors:
+                            print(f'DATA_BUF {stop_reason}')
+
+                        # Resync forward to expected next_seq + valid header so trailing RareData is not lost
+                        resync_off = None
+                        for off in range(1, len(before_bytes) - 6):
+                            if _looks_like_next_record(before_bytes, off, next_seq, last_ts):
+                                resync_off = off
+                                break
+                        if resync_off is not None:
+                            br = type(br)(before_bytes[resync_off:])
+                            continue
+                        break
 
                 next_seq = (seq + 1) % 256
+                last_ts = ts_offset
+                prev_hdr = (eid, gid)
                 try:
-                    if eid == 0 and gid == 0:  # GRP_RealTimeData (16-byte payload on RC-110 / FW 4.15+)
+                    if eid == 0 and gid == 0:  # GRP_RealTimeData (16 B on RC-110 / FW 4.15+)
                         count_rate, dose_rate, count_rate_err, dose_rate_err, flags, rt_flags = br.unpack('<ffHHHH')
                         ret.append(
                             db_mod.RealTimeData(
@@ -57,10 +94,10 @@ def _install_databuf_patch():
                                 real_time_flags=rt_flags,
                             )
                         )
-                    elif eid == 0 and gid == 1:  # GRP_RawData
+                    elif eid == 0 and gid == 1:  # GRP_RawData (8 B)
                         count_rate, dose_rate = br.unpack('<ff')
                         ret.append(db_mod.RawData(dt=dt, count_rate=count_rate, dose_rate=dose_rate))
-                    elif eid == 0 and gid == 2:  # GRP_DoseRateDB
+                    elif eid == 0 and gid == 2:  # GRP_DoseRateDB (16 B)
                         count, count_rate, dose_rate, dose_rate_err, flags = br.unpack('<IffHH')
                         ret.append(
                             db_mod.DoseRateDB(
@@ -72,7 +109,7 @@ def _install_databuf_patch():
                                 flags=flags,
                             )
                         )
-                    elif eid == 0 and gid == 3:  # GRP_RareData
+                    elif eid == 0 and gid == 3:  # GRP_RareData (14 B)
                         duration, dose, temperature, charge_level, flags = br.unpack('<IfHHH')
                         ret.append(
                             db_mod.RareData(
@@ -84,14 +121,30 @@ def _install_databuf_patch():
                                 flags=flags,
                             )
                         )
-                    elif eid == 0 and gid == 4:  # GRP_UserData / GRP_DoseCounter
-                        br.unpack('<IffHH')
-                    elif eid == 0 and gid == 5:  # Schedule
-                        br.unpack('<IffHH')
-                    elif eid == 0 and gid == 6:  # GRP_AccelData
+                    elif eid == 0 and gid == 4:  # GRP_DoseCounter (6 B on RC-110 / FW 4.15+)
+                        br.unpack('<IH')
+                    elif eid == 0 and gid == 5:  # GRP_MeasData (19 B on RC-110 / FW 4.15+)
+                        br.unpack('<ffHHHBBBH')
+                    elif eid == 0 and gid == 6:  # GRP_AccelData (6 B)
                         br.unpack('<HHH')
-                    elif eid == 0 and gid == 7:  # GRP_Event
-                        event, event_param1, flags = br.unpack('<BBH')
+                    elif eid == 0 and gid == 7:  # GRP_Event (4 B base + optional CHN_EventChnMsk channels)
+                        event, event_chn_msk, flags = br.unpack('<BBH')
+                        rem_bytes = br.data()
+                        # Trailing channel sizes: CountRate(4), CountRateErr(2), DoseRate(4),
+                        # DoseRateErr(2), Duration(4), Dose(4), Temperature(2), ChargeLevel(2)
+                        mask_sizes = (4, 2, 4, 2, 4, 4, 2, 2)
+                        mask_extra = sum(sz for bit, sz in enumerate(mask_sizes) if (event_chn_msk & (1 << bit)))
+
+                        chosen_extra = None
+                        for cand in (mask_extra, 24, 0):
+                            if cand <= len(rem_bytes) and _looks_like_next_record(rem_bytes, cand, next_seq, last_ts):
+                                chosen_extra = cand
+                                break
+                        if chosen_extra is None:
+                            chosen_extra = mask_extra if mask_extra <= len(rem_bytes) else 0
+                        if chosen_extra > 0:
+                            br.unpack(f'<{chosen_extra}x')
+
                         try:
                             ev_id = db_mod.EventId(event)
                         except ValueError:
@@ -100,13 +153,13 @@ def _install_databuf_patch():
                             db_mod.Event(
                                 dt=dt,
                                 event=ev_id,
-                                event_param1=event_param1,
+                                event_param1=event_chn_msk,
                                 flags=flags,
                             )
                         )
-                    elif eid == 0 and gid == 8:  # GRP_RawCountRate
+                    elif eid == 0 and gid == 8:  # GRP_RawCountRate (6 B)
                         br.unpack('<fH')
-                    elif eid == 0 and gid == 9:  # GRP_RawDoseRate
+                    elif eid == 0 and gid == 9:  # GRP_RawDoseRate (6 B)
                         br.unpack('<fH')
                     elif eid == 1 and gid == 1:
                         samples_num, _ = br.unpack('<HI')
@@ -118,24 +171,30 @@ def _install_databuf_patch():
                         samples_num, _ = br.unpack('<HI')
                         br.unpack(f'<{14 * samples_num}x')
                     else:
-                        stop_reason = f'unknown eid={eid} gid={gid} (rem={br.size()}B)'
+                        if stop_reason is None:
+                            stop_reason = f'unknown eid={eid} gid={gid} after prev={prev_hdr} (rem={br.size()}B)'
                         if not ignore_errors:
                             print(f'DATA_BUF {stop_reason}')
                         break
                 except ValueError as e:
-                    stop_reason = f'unpack error at eid={eid} gid={gid} ({e}, rem={br.size()}B)'
+                    if stop_reason is None:
+                        stop_reason = f'unpack error at eid={eid} gid={gid} ({e}, rem={br.size()}B)'
                     if not ignore_errors:
                         raise e
                     break
 
-            return ret, stop_reason
+            return ret, stop_reason, br.size()
 
         def _smart_decode(br, base_time, ignore_errors=True):
             raw = br.data()
-            res_patched, stop_reason = _decode_rc110(br, base_time, ignore_errors=ignore_errors)
-            if br.size() < 7:
+            res_patched, stop_reason, rem_patched = _decode_rc110(br, base_time, ignore_errors=ignore_errors)
+
+            if stop_reason and (time.monotonic() - last_diag_ts[0]) >= 30.0:
+                last_diag_ts[0] = time.monotonic()
+                print(f"DATA_BUF partial decode notice: {stop_reason}")
+
+            if rem_patched < 7:
                 return res_patched
-            rem_patched = br.size()
 
             # Fallback for older firmware / models using 15-byte RealTimeData (<ffHHHB)
             try:
@@ -146,16 +205,13 @@ def _install_databuf_patch():
             except ValueError:
                 pass
 
-            if stop_reason and (time.monotonic() - last_diag_ts[0]) >= 30.0:
-                last_diag_ts[0] = time.monotonic()
-                print(f"DATA_BUF partial decode notice: {stop_reason}")
             return res_patched
 
         _smart_decode._gammaspec_patched = True
         db_mod.decode_VS_DATA_BUF = _smart_decode
         rc_mod.decode_VS_DATA_BUF = _smart_decode
     except Exception as e:
-        print(f"Notice: Could not apply radiacode RareData patch: {e}")
+        print(f"DATA_BUF Patch Notice: {e}")
 
 IMPORT_ERROR_MSG = ""
 VSFR = None

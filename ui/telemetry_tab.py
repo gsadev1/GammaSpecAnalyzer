@@ -60,16 +60,21 @@ class TelemetryTab(ttk.Frame):
         entry_avg.bind("<FocusOut>", lambda e: self._redraw_plots())
 
         ttk.Label(toolbar_frame, text="Dose unit:").pack(side=tk.LEFT, padx=(20, 2))
-        self.dose_unit_var = tk.StringVar(value="µSv/h")
-        cb_unit = ttk.Combobox(
+        init_units = (
+            self.controller.units.telemetry_dose_rate_units()
+            if hasattr(self.controller, 'units')
+            else ["µSv/h", "nSv/h"]
+        )
+        self.dose_unit_var = tk.StringVar(value=init_units[0])
+        self.cb_unit = ttk.Combobox(
             toolbar_frame,
             textvariable=self.dose_unit_var,
-            values=["µSv/h", "nSv/h"],
+            values=init_units,
             state="readonly",
-            width=7,
+            width=9,
         )
-        cb_unit.pack(side=tk.LEFT, padx=5)
-        cb_unit.bind("<<ComboboxSelected>>", lambda e: self._redraw_plots())
+        self.cb_unit.pack(side=tk.LEFT, padx=5)
+        self.cb_unit.bind("<<ComboboxSelected>>", self._on_dose_unit_selected)
 
         self.show_uncertainty_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -91,6 +96,21 @@ class TelemetryTab(ttk.Frame):
         self.nav_toolbar.pack(fill=tk.X, side=tk.BOTTOM)
 
         self.apply_theme()
+        
+    def _on_dose_unit_selected(self, _event=None):
+        if hasattr(self.controller, '_save_settings'):
+            self.controller._save_settings()
+        self._redraw_plots()
+
+    def apply_units(self):
+        """Syncs the dose unit dropdown to the active radiation unit family and redraws with active units."""
+        u = self.controller.units
+        valid_units = u.telemetry_dose_rate_units()
+        if hasattr(self, 'cb_unit'):
+            self.cb_unit.config(values=valid_units)
+        if self.dose_unit_var.get() not in valid_units:
+            self.dose_unit_var.set(valid_units[0])
+        self._redraw_plots()
 
     def _on_canvas_resize(self, _event):
         if self._resize_job is not None:
@@ -197,17 +217,24 @@ class TelemetryTab(ttk.Frame):
     def _compute_plot_payload(self):
         """Prepares scaled telemetry arrays, rolling averages, uncertainty envelopes, and structural state key."""
         tc = self._get_theme_colors()
+        u = self.controller.units
+        valid_units = u.telemetry_dose_rate_units()
         current_unit = self.dose_unit_var.get()
-        scale_factor = 1000.0 if current_unit == "nSv/h" else 1.0
-        accum_unit = "nSv" if current_unit == "nSv/h" else "µSv"
+        if current_unit not in valid_units:
+            current_unit = valid_units[0]
+            self.dose_unit_var.set(current_unit)
+        scale_factor = u.dose_scale_from_usv(current_unit)
+        accum_unit = u.rate_to_dose_unit(current_unit)
+        temp_unit = u.temp_unit()
 
         times = pd.to_datetime(self.history['Time'])
         dose_arr = np.asarray(self.history['H - effective dose rate [µSv/h]'], dtype=float) * scale_factor
         count_arr = np.asarray(self.history['A - count rate [count/s]'], dtype=float)
         dose_err_arr = np.asarray(self.history['H - dose rate uncertainty [%]'], dtype=float)
         count_err_arr = np.asarray(self.history['A - count rate uncertainty [%]'], dtype=float)
-        session_arr = np.asarray(self.history['Session dose [µSv]'], dtype=float) * scale_factor
-        temp_arr = np.asarray(self.history['Temperature [°C]'], dtype=float)
+        session_usv_arr = np.asarray(self.history['Session dose [µSv]'], dtype=float)
+        session_arr = session_usv_arr * scale_factor
+        temp_arr = u.temp_from_c(np.asarray(self.history['Temperature [°C]'], dtype=float))
         batt_arr = np.asarray(self.history['Battery [%]'], dtype=float)
 
         try:
@@ -236,6 +263,7 @@ class TelemetryTab(ttk.Frame):
 
         state_key = (
             current_unit,
+            temp_unit,
             window_s if window_s > 1 else 1,
             has_d_err,
             has_c_err,
@@ -251,6 +279,7 @@ class TelemetryTab(ttk.Frame):
             'tc': tc,
             'current_unit': current_unit,
             'accum_unit': accum_unit,
+            'temp_unit': temp_unit,
             'times': times,
             'dose_arr': dose_arr,
             'count_arr': count_arr,
@@ -263,6 +292,7 @@ class TelemetryTab(ttk.Frame):
             'valid_c_err': valid_c_err,
             'has_d_err': has_d_err,
             'has_c_err': has_c_err,
+            'session_usv_last': float(session_usv_arr[-1]) if len(session_usv_arr) > 0 else 0.0,
             'session_arr': session_arr,
             'temp_arr': temp_arr,
             'valid_temp': valid_temp,
@@ -319,14 +349,16 @@ class TelemetryTab(ttk.Frame):
         text_fg = tc.get('fg', '#000000')
         fig_bg = tc.get('card', '#ffffff')
 
+        u = self.controller.units
         current_unit = self.dose_unit_var.get()
-        accum_unit = "nSv" if current_unit == "nSv/h" else "µSv"
+        accum_unit = u.rate_to_dose_unit(current_unit)
+        temp_unit = u.temp_unit()
 
         # Always keep axis labels visible even when cleared
         self.axs[0].set_ylabel(f'Dose rate\n[{current_unit}]', color=text_fg, fontsize=9)
-        self.axs[1].set_ylabel('Count rate\n[count/s]', color=text_fg, fontsize=9)
+        self.axs[1].set_ylabel('Count rate\n[cps]', color=text_fg, fontsize=9)
         self.axs[2].set_ylabel(f'Session dose\n[{accum_unit}]', color=text_fg, fontsize=9)
-        self.axs[3].set_ylabel('Device temperature\n[°C]', color=text_fg, fontsize=9)
+        self.axs[3].set_ylabel(f'Device temperature\n[{temp_unit}]', color=text_fg, fontsize=9)
         self.axs[4].set_ylabel('Battery\n[%]', color=text_fg, fontsize=9)
 
         if not self.history['Time']:
@@ -390,13 +422,13 @@ class TelemetryTab(ttk.Frame):
 
         # --- Plot 3: Cumulative Session Dose ---
         session_arr = p['session_arr']
-        dose_fmt = f"{session_arr[-1]:.1f}" if accum_unit == "nSv" else f"{session_arr[-1]:.4f}"
+        session_lbl = u.format_dose_value(p['session_usv_last'], accum_unit)
         self._live_artists['session_line'], = self.axs[2].plot(
             times,
             session_arr,
             color='#16a34a',
             linewidth=2,
-            label=f'Session dose ({dose_fmt} {accum_unit})',
+            label=f'Session dose ({session_lbl})',
         )
 
         # --- Plot 4: Device Temperature ---
@@ -411,12 +443,13 @@ class TelemetryTab(ttk.Frame):
                 linewidth=2,
                 marker=marker,
                 markersize=3,
-                label=f'Current temp. ({t_vals[-1]:.1f} °C)',
+                label=f'Current temp. ({t_vals[-1]:.1f} {temp_unit})',
             )
             t_min, t_max = float(np.min(t_vals)), float(np.max(t_vals))
-            if (t_max - t_min) < 1.0:
+            min_span = u.temp_min_span()
+            if (t_max - t_min) < min_span:
                 t_mid = 0.5 * (t_min + t_max)
-                self.axs[3].set_ylim(t_mid - 0.5, t_mid + 0.5)
+                self.axs[3].set_ylim(t_mid - 0.5 * min_span, t_mid + 0.5 * min_span)
             self.axs[3].ticklabel_format(axis='y', style='plain', useOffset=False)
         else:
             self.axs[3].text(
@@ -562,12 +595,13 @@ class TelemetryTab(ttk.Frame):
             c_max = max(c_max, float(np.nanmax(c_hi[p['valid_c_err']])))
 
         # 2. Update Session Dose
+        u = self.controller.units
         session_arr = p['session_arr']
         self._live_artists['session_line'].set_data(times, session_arr)
         accum_unit = p['accum_unit']
-        dose_fmt = f"{session_arr[-1]:.1f}" if accum_unit == "nSv" else f"{session_arr[-1]:.4f}"
         if 'session_leg_text' in self._live_artists:
-            self._live_artists['session_leg_text'].set_text(f'Session dose ({dose_fmt} {accum_unit})')
+            session_lbl = u.format_dose_value(p['session_usv_last'], accum_unit)
+            self._live_artists['session_leg_text'].set_text(f'Session dose ({session_lbl})')
 
         # 3. Update Device Temperature
         t_vals = None
@@ -578,7 +612,7 @@ class TelemetryTab(ttk.Frame):
             t_line.set_data(t_times, t_vals)
             t_line.set_marker('o' if len(t_vals) < 15 else 'None')
             if 'temp_leg_text' in self._live_artists:
-                self._live_artists['temp_leg_text'].set_text(f'Current temp. ({t_vals[-1]:.1f} °C)')
+                self._live_artists['temp_leg_text'].set_text(f"Current temp. ({t_vals[-1]:.1f} {p['temp_unit']})")
 
         # 4. Update Battery Level
         if p['has_batt'] and 'batt_line' in self._live_artists:
@@ -605,26 +639,50 @@ class TelemetryTab(ttk.Frame):
 
             if t_vals is not None and len(t_vals) > 0:
                 t_min, t_max = float(np.min(t_vals)), float(np.max(t_vals))
-                if (t_max - t_min) < 1.0:
+                min_span = u.temp_min_span()
+                if (t_max - t_min) < min_span:
                     t_mid = 0.5 * (t_min + t_max)
-                    self.axs[3].set_ylim(t_mid - 0.5, t_mid + 0.5)
+                    self.axs[3].set_ylim(t_mid - 0.5 * min_span, t_mid + 0.5 * min_span)
                 else:
                     self._set_padded_ylim(self.axs[3], t_min, t_max, clamp_zero=False)
 
         self.canvas.draw_idle()
 
     def export_csv(self, path):
-        """Writes recorded telemetry history directly to disk (used by manual save & auto-save)."""
+        """Writes recorded telemetry history in the active UI units (used by manual save & auto-save)."""
         if not self.history['Time']:
             raise ValueError("No telemetry data available to save.")
 
-        df = pd.DataFrame(self.history)
+        u = self.controller.units
+        valid_units = u.telemetry_dose_rate_units()
+        current_unit = self.dose_unit_var.get()
+        if current_unit not in valid_units:
+            current_unit = valid_units[0]
+        scale = u.dose_scale_from_usv(current_unit)
+        accum_unit = u.rate_to_dose_unit(current_unit)
+        temp_unit = u.temp_unit()
+
+        dose_vals = np.asarray(self.history['H - effective dose rate [µSv/h]'], dtype=float) * scale
+        sess_vals = np.asarray(self.history['Session dose [µSv]'], dtype=float) * scale
+        temp_vals = u.temp_from_c(np.asarray(self.history['Temperature [°C]'], dtype=float))
+
+        df = pd.DataFrame({
+            'Time': self.history['Time'],
+            f'H - effective dose rate [{current_unit}]': dose_vals,
+            'H - dose rate uncertainty [%]': self.history['H - dose rate uncertainty [%]'],
+            'A - count rate [cps]': self.history['A - count rate [count/s]'],
+            'A - count rate uncertainty [%]': self.history['A - count rate uncertainty [%]'],
+            f'Session dose [{accum_unit}]': sess_vals,
+            f'Temperature [{temp_unit}]': temp_vals,
+            'Battery [%]': self.history['Battery [%]'],
+        })
+
         if path.endswith('.csv'):
             df.to_csv(path, index=False)
         else:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(df.to_string(index=False))
-
+                
     def save_csv(self):
         if not self.history['Time']:
             return
