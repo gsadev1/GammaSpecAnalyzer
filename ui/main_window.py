@@ -26,6 +26,8 @@ from core.device_interface import DetectorBridge, is_radiacode_zero, UNSUPPORTED
 from core.bluetooth_scanner import scan_radiacode_devices
 from core.fingerprint import generate_fingerprint, match_against_library
 
+from core.units import UnitManager
+
 from ui.spectrum_tab import SpectrumTab
 from ui.telemetry_tab import TelemetryTab
 from ui.calibration_tab import CalibrationTab
@@ -94,6 +96,11 @@ class GammaSpecApp(tk.Tk):
         
         self.config_file = "gammaspec_settings.json"
         
+        self.units = UnitManager()
+        self.visible_peak_columns = list(ResultsPanel.PEAK_TABLE_COLUMNS)
+        self._last_telemetry_packet = None
+        self._last_telemetry_transport = "USB"
+        
         self.fingerprint_library = {}
         self.fingerprint_file = os.path.join("data", "fingerprints.json")
         self._load_fingerprint_library()
@@ -146,24 +153,233 @@ class GammaSpecApp(tk.Tk):
 
     def _setup_menubar(self):
         menubar = tk.Menu(self)
-        
-        lib_menu = tk.Menu(menubar, tearoff=0)
-        lib_menu.add_command(label="Manage libraries...", command=self._open_library_editor)
-        menubar.add_cascade(label="Nuclear data", menu=lib_menu)
-        
-        self.fingerprint_menu = tk.Menu(menubar, tearoff=0)
-        self.fingerprint_menu.add_command(label="Manage Library", command=self._open_fingerprint_manager)
-        menubar.add_cascade(label="Fingerprints", menu=self.fingerprint_menu)
 
-        opts = tk.Menu(menubar, tearoff=0)
-        opts.add_command(label="Bright Theme", command=lambda: self._set_theme("bright"))
-        opts.add_command(label="Dark Theme", command=lambda: self._set_theme("dark"))
-        opts.add_command(label="Ocean Theme", command=lambda: self._set_theme("ocean"))
-        opts.add_command(label="Midnight Theme", command=lambda: self._set_theme("midnight"))
-        opts.add_command(label="Forest Theme", command=lambda: self._set_theme("forest"))
-        menubar.add_cascade(label="Themes", menu=opts)
-        
+        library_menu = tk.Menu(menubar, tearoff=0)
+        library_menu.add_command(label="Fingerprint library", command=self._open_fingerprint_manager)
+        library_menu.add_command(label="Nuclear libraries", command=self._open_library_editor)
+        menubar.add_cascade(label="Library manager", menu=library_menu)
+
+        settings_menu = tk.Menu(menubar, tearoff=0)
+
+        themes_menu = tk.Menu(settings_menu, tearoff=0)
+        themes_menu.add_command(label="Bright theme", command=lambda: self._set_theme("bright"))
+        themes_menu.add_command(label="Dark theme", command=lambda: self._set_theme("dark"))
+        themes_menu.add_command(label="Ocean theme", command=lambda: self._set_theme("ocean"))
+        themes_menu.add_command(label="Midnight theme", command=lambda: self._set_theme("midnight"))
+        themes_menu.add_command(label="Forest theme", command=lambda: self._set_theme("forest"))
+        settings_menu.add_cascade(label="Themes", menu=themes_menu)
+
+        settings_menu.add_command(label="Units", command=self._open_settings_dialog)
+        settings_menu.add_command(label="Photopeak table", command=self._open_peak_columns_dialog)
+        menubar.add_cascade(label="Settings", menu=settings_menu)
+
         self.config(menu=menubar)
+        
+    def _open_settings_dialog(self):
+        """Opens the Settings dialog with an extensible Notebook starting on the Units tab."""
+        dialog = tk.Toplevel(self)
+        dialog.title("Settings")
+        dialog.transient(self)
+        dialog.grab_set()
+        dialog.configure(bg=self.theme_colors['card'])
+
+        container = ttk.Frame(dialog, padding=10)
+        container.pack(fill=tk.BOTH, expand=True)
+
+        sys_var = tk.StringVar(value=self.units.system)
+        rad_var = tk.StringVar(value=self.units.rad_unit)
+        act_var = tk.StringVar(value=self.units.activity_unit)
+
+        def commit(close_after=False):
+            self.units.configure(
+                system=sys_var.get(),
+                rad_unit=rad_var.get(),
+                activity_unit=act_var.get(),
+            )
+            self.apply_unit_settings(save=True)
+            if close_after:
+                dialog.destroy()
+
+        btn_row = ttk.Frame(container)
+        btn_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
+        ttk.Button(btn_row, text="Cancel", command=dialog.destroy).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(btn_row, text="Apply", command=lambda: commit(close_after=False)).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(btn_row, text="OK", style='Accent.TButton', command=lambda: commit(close_after=True)).pack(side=tk.RIGHT)
+
+        nb = ttk.Notebook(container)
+        nb.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+        units_tab = ttk.Frame(nb, padding=12)
+        nb.add(units_tab, text=" Units ")
+
+        # 1. General unit system
+        sys_box = ttk.LabelFrame(units_tab, text=" Unit System (Temperature & Distance) ", padding=8)
+        sys_box.pack(fill=tk.X, pady=(0, 8))
+        ttk.Radiobutton(sys_box, text="Metric (°C, m / km)", variable=sys_var, value="metric").pack(anchor='w', pady=2)
+        ttk.Radiobutton(sys_box, text="Imperial (°F, ft / mi)", variable=sys_var, value="imperial").pack(anchor='w', pady=2)
+
+        # 2. Radiation / Dose units separately
+        rad_box = ttk.LabelFrame(units_tab, text=" Radiation & Dose Units ", padding=8)
+        rad_box.pack(fill=tk.X, pady=(0, 8))
+        rad_row = ttk.Frame(rad_box)
+        rad_row.pack(fill=tk.X)
+        ttk.Radiobutton(rad_row, text="Sv (µSv / nSv)", variable=rad_var, value="Sv").pack(side=tk.LEFT, padx=(0, 14))
+        ttk.Radiobutton(rad_row, text="rem (µrem / mrem)", variable=rad_var, value="rem").pack(side=tk.LEFT, padx=(0, 14))
+        ttk.Radiobutton(rad_row, text="R (µR / mR)", variable=rad_var, value="R").pack(side=tk.LEFT)
+
+        # 3. Activity units separately
+        act_box = ttk.LabelFrame(units_tab, text=" Activity Units (Photopeak Table) ", padding=8)
+        act_box.pack(fill=tk.X, pady=(0, 8))
+        act_row = ttk.Frame(act_box)
+        act_row.pack(fill=tk.X)
+        ttk.Radiobutton(act_row, text="Bq", variable=act_var, value="Bq").pack(side=tk.LEFT, padx=(0, 20))
+        ttk.Radiobutton(act_row, text="nCi", variable=act_var, value="nCi").pack(side=tk.LEFT, padx=(0, 20))
+        ttk.Radiobutton(act_row, text="pCi", variable=act_var, value="pCi").pack(side=tk.LEFT)
+
+        ttk.Label(
+            units_tab,
+            text="Note: Energy [keV] and count rate [cps] remain universal.\nExported CSV/TXT files use the active units.",
+            font=('Segoe UI', 8, 'italic'),
+            justify=tk.LEFT,
+        ).pack(anchor='w', pady=(4, 0))
+
+        dialog.update_idletasks()
+        req_w = max(460, dialog.winfo_reqwidth() + 24)
+        req_h = dialog.winfo_reqheight() + 16
+        dialog.geometry(f"{req_w}x{req_h}")
+        dialog.minsize(req_w, req_h)
+        
+    def _open_peak_columns_dialog(self):
+        """Opens a popup allowing the user to choose which Identified Photopeaks columns are shown."""
+        dialog = tk.Toplevel(self)
+        dialog.title("Photopeak Table Columns")
+        dialog.transient(self)
+        dialog.grab_set()
+        dialog.configure(bg=self.theme_colors['card'])
+
+        container = ttk.Frame(dialog, padding=12)
+        container.pack(fill=tk.BOTH, expand=True)
+
+        headings = self.results_panel.get_peak_column_headings()
+        current_visible = set(self.results_panel.get_visible_peak_columns())
+        col_vars = {
+            col: tk.BooleanVar(value=(col in current_visible))
+            for col in ResultsPanel.PEAK_TABLE_COLUMNS
+        }
+
+        def select_all():
+            for var in col_vars.values():
+                var.set(True)
+
+        def commit(close_after=False):
+            chosen = [col for col in ResultsPanel.PEAK_TABLE_COLUMNS if col_vars[col].get()]
+            if not chosen:
+                messagebox.showwarning(
+                    "Selection Required",
+                    "Please select at least one column to display.",
+                    parent=dialog,
+                )
+                return
+            self.visible_peak_columns = chosen
+            self.results_panel.apply_peak_columns()
+            self._save_settings()
+            if close_after:
+                dialog.destroy()
+
+        # Pack bottom button bar first so it is never clipped on high-DPI displays
+        btn_row = ttk.Frame(container)
+        btn_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(12, 0))
+        ttk.Button(btn_row, text="Select all", command=select_all).pack(side=tk.LEFT)
+        ttk.Button(btn_row, text="Cancel", command=dialog.destroy).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(btn_row, text="Apply", command=lambda: commit(close_after=False)).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(btn_row, text="OK", style='Accent.TButton', command=lambda: commit(close_after=True)).pack(side=tk.RIGHT)
+
+        box = ttk.LabelFrame(container, text=" Visible Columns (Identified Photopeaks) ", padding=10)
+        box.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+        cols_list = ResultsPanel.PEAK_TABLE_COLUMNS
+        split_idx = (len(cols_list) + 1) // 2
+        for idx, col in enumerate(cols_list):
+            r = idx if idx < split_idx else idx - split_idx
+            c = 0 if idx < split_idx else 1
+            ttk.Checkbutton(box, text=headings[col], variable=col_vars[col]).grid(
+                row=r, column=c, sticky='w', padx=(4, 18), pady=3
+            )
+
+        ttk.Label(
+            container,
+            text="Note: Selected columns apply to both the displayed table and exported CSV/TXT files.",
+            font=('Segoe UI', 8, 'italic'),
+            justify=tk.LEFT,
+        ).pack(side=tk.TOP, anchor='w', pady=(8, 0))
+
+        dialog.update_idletasks()
+        req_w = max(390, dialog.winfo_reqwidth() + 24)
+        req_h = dialog.winfo_reqheight() + 16
+        dialog.geometry(f"{req_w}x{req_h}")
+        dialog.minsize(req_w, req_h)
+
+    def _refresh_hardware_status_banner(self):
+        """Re-formats the live hardware status banner across two lines using active UnitManager settings."""
+        telemetry = self._last_telemetry_packet
+        if not telemetry or not self.bridge.is_connected:
+            return
+        transport = self._last_telemetry_transport or self.bridge.connection_type or "USB"
+        status_color = "#1E90FF" if transport == "Bluetooth" else "green"
+
+        d_err = telemetry.get('dose_rate_err_pct')
+        c_err = telemetry.get('cps_err_pct')
+        d_err_str = f" (±{d_err:.1f}%)" if d_err is not None else ""
+        c_err_str = f" (±{c_err:.1f}%)" if c_err is not None else ""
+
+        line1 = [
+            f"Status: Online ({transport})",
+            f"Dose rate: {self.units.format_status_dose_rate(telemetry['dose_rate'])}{d_err_str}",
+            f"Count rate: {telemetry['cps']:.1f} cps{c_err_str}",
+        ]
+
+        line2 = []
+        if telemetry.get('temperature') is not None:
+            t_disp = self.units.temp_from_c(float(telemetry['temperature']))
+            line2.append(f"Temp: {t_disp:.1f} {self.units.temp_unit()}")
+        if telemetry.get('battery') is not None:
+            line2.append(f"Batt: {telemetry['battery']:.0f}%")
+        if telemetry.get('accumulated_dose') is not None:
+            line2.append(f"Dose: {self.units.format_status_accum_dose(telemetry['accumulated_dose'])}")
+
+        banner_text = " | ".join(line1)
+        if line2:
+            banner_text += "\n" + " | ".join(line2)
+
+        self.conn_status_var.set(banner_text)
+        self.status_label.config(foreground=status_color)
+
+    def apply_unit_settings(self, save=True):
+        """Propagates active unit preferences across all tabs, banners, and reports."""
+        if hasattr(self, 'telemetry_tab') and hasattr(self.telemetry_tab, 'apply_units'):
+            self.telemetry_tab.apply_units()
+        if hasattr(self, 'map_tab') and hasattr(self.map_tab, 'apply_units'):
+            self.map_tab.apply_units()
+        if hasattr(self, 'results_panel') and hasattr(self.results_panel, 'apply_units'):
+            self.results_panel.apply_units()
+
+        if self.current_track_df is not None and not self.current_track_df.empty:
+            self.update_track_report()
+
+        self._refresh_hardware_status_banner()
+
+        if self.meas_ctrl_active and self.meas_ctrl_config is not None:
+            elapsed_sec = float(getattr(self, 'live_duration', 0.0) or 0.0)
+            session_dose_usv = float(getattr(self.telemetry_tab, '_session_dose_usv', 0.0) or 0.0)
+            total_counts = (
+                int(self.df_sample['count'].sum())
+                if self.df_sample is not None and not self.df_sample.empty
+                else 0
+            )
+            self._update_measurement_progress_ui(elapsed_sec, session_dose_usv, total_counts, spinning=True)
+
+        if save:
+            self._save_settings()
 
     def _load_nuclear_libraries(self):
         self.lib_file = "nuclear_libraries.json"
@@ -282,8 +498,14 @@ class GammaSpecApp(tk.Tk):
         hw_box = ttk.LabelFrame(left_frame, text=" Hardware Interface ", padding=10)
         hw_box.pack(fill=tk.X, pady=5)
 
-        self.conn_status_var = tk.StringVar(value="Status: Offline X")
-        self.status_label = ttk.Label(hw_box, textvariable=self.conn_status_var, foreground="red", font=('', 10, 'bold'))
+        self.conn_status_var = tk.StringVar(value="Status: Offline")
+        self.status_label = ttk.Label(
+            hw_box,
+            textvariable=self.conn_status_var,
+            foreground="red",
+            font=('', 10, 'bold'),
+            justify=tk.LEFT,
+        )
         self.status_label.pack(side=tk.TOP, anchor='w', pady=(0, 5))
 
         conn_row = ttk.Frame(hw_box)
@@ -435,7 +657,7 @@ class GammaSpecApp(tk.Tk):
         self._latched_usb_model = None
 
         status_color = "#1E90FF" if transport_label == "Bluetooth" else "green"
-        self.conn_status_var.set(f"Status: Online O ({transport_label})")
+        self.conn_status_var.set(f"Status: Online ({transport_label})")
         self.status_label.config(foreground=status_color)
         self.usb_btn.config(state=tk.DISABLED)
         self.bt_btn.config(state=tk.DISABLED)
@@ -451,7 +673,7 @@ class GammaSpecApp(tk.Tk):
             self.cal_tab.cal_b_var.set(f"{cal['b']:.5f}")
             self.cal_tab.cal_c_var.set(f"{cal['c']:.5f}")
 
-    def _disconnect_hardware(self, status_text="Status: Offline X"):
+    def _disconnect_hardware(self, status_text="Status: Offline"):
         """Stops live polling (if active) and cleanly releases the USB or BLE link."""
         if self.is_live_polling:
             self._toggle_live_view()
@@ -460,6 +682,7 @@ class GammaSpecApp(tk.Tk):
         self._is_connecting = False
         self._hw_meta_fetched = False
         self._latched_usb_model = None
+        self._last_telemetry_packet = None
 
         self.conn_status_var.set(status_text)
         self.status_label.config(foreground="red")
@@ -483,7 +706,7 @@ class GammaSpecApp(tk.Tk):
             cal = self.bridge.read_calibration()
             self._on_hardware_connected("USB", info, cal)
         else:
-            self.conn_status_var.set("Status: Offline X")
+            self.conn_status_var.set("Status: Offline")
             self.status_label.config(foreground="red")
             if "not supported" in msg.lower():
                 messagebox.showerror("Unsupported Device", msg)
@@ -616,7 +839,7 @@ class GammaSpecApp(tk.Tk):
                     self._is_connecting = False
                     self.usb_btn.config(state=tk.NORMAL)
                     self.bt_btn.config(state=tk.NORMAL)
-                    self.conn_status_var.set("Status: Offline X")
+                    self.conn_status_var.set("Status: Offline")
                     self.status_label.config(foreground="red")
                     if "not supported" in msg.lower():
                         messagebox.showerror("Unsupported Device", msg)
@@ -1053,7 +1276,7 @@ class GammaSpecApp(tk.Tk):
             latest_packet = pkt
 
         if disconnected:
-            self._disconnect_hardware(status_text="Status: Offline X (Connection Lost)")
+            self._disconnect_hardware(status_text="Status: Offline (Connection Lost)")
             return
 
         if latest_packet is not None:
@@ -1091,27 +1314,11 @@ class GammaSpecApp(tk.Tk):
 
         telemetry = pkt['telemetry']
         transport = pkt['transport']
+        
         if telemetry:
-            status_color = "#1E90FF" if transport == "Bluetooth" else "green"
-            d_err = telemetry.get('dose_rate_err_pct')
-            c_err = telemetry.get('cps_err_pct')
-            d_err_str = f" (±{d_err:.1f}%)" if d_err is not None else ""
-            c_err_str = f" (±{c_err:.1f}%)" if c_err is not None else ""
-
-            parts = [
-                f"Status: Online O ({transport})",
-                f"Dose rate: {telemetry['dose_rate']:.4f} µSv/h{d_err_str}",
-                f"Count rate: {telemetry['cps']:.1f} cps{c_err_str}",
-            ]
-            if telemetry.get('temperature') is not None:
-                parts.append(f"Temp: {telemetry['temperature']:.1f} °C")
-            if telemetry.get('battery') is not None:
-                parts.append(f"Batt: {telemetry['battery']:.0f}%")
-            if telemetry.get('accumulated_dose') is not None:
-                parts.append(f"Dose: {telemetry['accumulated_dose']:.3f} µSv")
-
-            self.conn_status_var.set(" | ".join(parts))
-            self.status_label.config(foreground=status_color)
+            self._last_telemetry_packet = telemetry
+            self._last_telemetry_transport = transport
+            self._refresh_hardware_status_banner()
             self.telemetry_tab.update_telemetry(telemetry)
 
         hw_meta = pkt.get('hw_meta')
@@ -1355,6 +1562,20 @@ class GammaSpecApp(tk.Tk):
                     if 'cal_show_cursor' in d: self.cal_tab.show_cursor_var.set(d['cal_show_cursor'])
                     if 'telemetry_show_uncertainty' in d:
                         self.telemetry_tab.show_uncertainty_var.set(d['telemetry_show_uncertainty'])
+                    self.units.configure(
+                            system=d.get('unit_system', 'metric'),
+                            rad_unit=d.get('rad_unit', 'Sv'),
+                            activity_unit=d.get('activity_unit', 'Bq'),
+                    )
+                    if 'visible_peak_columns' in d and isinstance(d['visible_peak_columns'], list):
+                        valid_cols = [c for c in ResultsPanel.PEAK_TABLE_COLUMNS if c in d['visible_peak_columns']]
+                        if valid_cols:
+                            self.visible_peak_columns = valid_cols
+                    self.apply_unit_settings(save=False)
+                    tel_unit = d.get('telemetry_dose_unit')
+                    if tel_unit and tel_unit in self.units.telemetry_dose_rate_units():
+                        self.telemetry_tab.dose_unit_var.set(tel_unit)
+                        self.telemetry_tab._redraw_plots()            
                     if 'smooth_val' in d: 
                         self.spectrum_tab.smooth_var.set(d['smooth_val'])
                         self.spectrum_tab.smooth_val_label.config(text=str(int(d['smooth_val'])))
@@ -1384,6 +1605,11 @@ class GammaSpecApp(tk.Tk):
             'cal_log_y': self.cal_tab.cal_log_y_var.get(),
             'cal_show_cursor': self.cal_tab.show_cursor_var.get(),
             'telemetry_show_uncertainty': self.telemetry_tab.show_uncertainty_var.get(),
+            'unit_system': self.units.system,
+            'rad_unit': self.units.rad_unit,
+            'activity_unit': self.units.activity_unit,
+            'telemetry_dose_unit': self.telemetry_tab.dose_unit_var.get(),
+            'visible_peak_columns': self.visible_peak_columns,
             'smooth_val': self.spectrum_tab.smooth_var.get(), 'overlay_group': self.spectrum_tab.overlay_group_var.get(),
             'xscale_var': self.spectrum_tab.xscale_var.get(),
             'show_cursor': self.spectrum_tab.show_cursor_var.get(),
@@ -1694,11 +1920,19 @@ class GammaSpecApp(tk.Tk):
             messagebox.showerror("Processing Error", f"Failed executing parsing modules:\n{str(e)}")
 
     def _format_track_report(self, stats):
+        u = self.units
+        dist_val = u.km_to_dist_long(stats['distance_km'])
+        acc_val = u.meters_to_acc(stats['avg_acc'])
+        temp_val = u.temp_from_c(stats['avg_temp'])
+        d_min = u.nsvh_to_track_dose_rate(stats['dose_min'])
+        d_mean = u.nsvh_to_track_dose_rate(stats['dose_mean'])
+        d_max = u.nsvh_to_track_dose_rate(stats['dose_max'])
+        d_unit = u.track_dose_rate_unit()
         return (
-            f"Track: {stats['distance_km']:.3f} km | Duration: {stats['duration_str']} | "
-            f"GPS Acc: {stats['avg_acc']:.1f} m | Temp: {stats['avg_temp']:.1f} °C\n"
-            f"Dose [nSv/h]: Min: {stats['dose_min']:.1f} | Mean: {stats['dose_mean']:.1f} | Max: {stats['dose_max']:.1f}\n"
-            f"Count Rate [CPS]: Min: {stats['cps_min']:.1f} | Mean: {stats['cps_mean']:.1f} | Max: {stats['cps_max']:.1f}"
+            f"Track: {dist_val:.3f} {u.dist_unit_long()} | Duration: {stats['duration_str']} | "
+            f"GPS Acc: {acc_val:.1f} {u.acc_unit()} | Temp: {temp_val:.1f} {u.temp_unit()}\n"
+            f"Dose [{d_unit}]: Min: {d_min:.1f} | Mean: {d_mean:.1f} | Max: {d_max:.1f}\n"
+            f"Count Rate [cps]: Min: {stats['cps_min']:.1f} | Mean: {stats['cps_mean']:.1f} | Max: {stats['cps_max']:.1f}"
         )
 
     def _run_track_analysis(self):
@@ -1708,7 +1942,7 @@ class GammaSpecApp(tk.Tk):
             return
         try:
             self.current_track_df = parse_track_file(p_t)
-            self.map_tab.map_data_var.set("Dose Rate [nSv/h]")
+            self.map_tab.select_dose_rate_variable()
             self.map_tab.on_map_data_changed()
             self.map_tab.reset_map_view()
             self.notebook.select(self.map_tab)
@@ -1901,9 +2135,7 @@ class GammaSpecApp(tk.Tk):
         return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
     def _format_dose_value(self, dose_usv, unit):
-        if unit == "nSv":
-            return f"{dose_usv * 1000.0:.1f} nSv"
-        return f"{dose_usv:.4f} µSv"
+        return self.units.format_dose_value(dose_usv, unit)
 
     def _clear_measurement_progress_ui(self):
         self.meas_ctrl_active = False
@@ -1954,22 +2186,26 @@ class GammaSpecApp(tk.Tk):
 
         # --- Max Session Dose ---
         use_dose_var = tk.BooleanVar(value=bool(cfg.get('max_dose_usv')))
-        default_dose_unit = cfg.get(
-            'dose_unit',
-            'nSv' if getattr(self.telemetry_tab, 'dose_unit_var', None) and self.telemetry_tab.dose_unit_var.get() == 'nSv/h' else 'µSv',
+        valid_dose_units = self.units.meas_dose_units()
+        tel_dose_unit = (
+            self.units.rate_to_dose_unit(self.telemetry_tab.dose_unit_var.get())
+            if getattr(self.telemetry_tab, 'dose_unit_var', None) is not None
+            else valid_dose_units[0]
         )
+        default_dose_unit = cfg.get('dose_unit', tel_dose_unit)
+        if default_dose_unit not in valid_dose_units:
+            default_dose_unit = tel_dose_unit if tel_dose_unit in valid_dose_units else valid_dose_units[0]
         dose_unit_var = tk.StringVar(value=default_dose_unit)
         if cfg.get('max_dose_usv'):
-            mult = 1000.0 if dose_unit_var.get() == 'nSv' else 1.0
-            dose_default = f"{cfg['max_dose_usv'] * mult:g}"
+            dose_default = f"{self.units.usv_to_unit(cfg['max_dose_usv'], dose_unit_var.get()):g}"
         else:
-            dose_default = "50" if dose_unit_var.get() == 'nSv' else "0.05"
+            dose_default = f"{self.units.usv_to_unit(0.05, dose_unit_var.get()):g}"
         dose_val_var = tk.StringVar(value=dose_default)
 
         ttk.Checkbutton(frame, text="Max session dose:", variable=use_dose_var).grid(row=2, column=0, sticky='w', pady=4)
         dose_entry = ttk.Entry(frame, textvariable=dose_val_var, width=14)
         dose_entry.grid(row=2, column=1, sticky='w', padx=6, pady=4)
-        dose_unit_cb = ttk.Combobox(frame, textvariable=dose_unit_var, values=["nSv", "µSv"], state="readonly", width=7)
+        dose_unit_cb = ttk.Combobox(frame, textvariable=dose_unit_var, values=valid_dose_units, state="readonly", width=7)
         dose_unit_cb.grid(row=2, column=2, sticky='w', pady=4)
 
         # --- Max Total Counts ---
@@ -2108,7 +2344,7 @@ class GammaSpecApp(tk.Tk):
                 if d_val <= 0:
                     messagebox.showerror("Invalid Input", "Max session dose must be greater than 0.", parent=dialog)
                     return
-                max_dose_usv = d_val / 1000.0 if dose_unit_var.get() == 'nSv' else d_val
+                max_dose_usv = self.units.unit_to_usv(d_val, dose_unit_var.get())
 
             if use_counts_var.get():
                 try:
@@ -2262,9 +2498,15 @@ class GammaSpecApp(tk.Tk):
         max_d = cfg['max_dose_usv']
         max_c = cfg['max_counts']
 
-        dose_unit = cfg.get('dose_unit', 'µSv')
-        if max_d is None and hasattr(self, 'telemetry_tab') and self.telemetry_tab.dose_unit_var.get() == 'nSv/h':
-            dose_unit = 'nSv'
+        valid_dose_units = self.units.meas_dose_units()
+        tel_dose_unit = (
+            self.units.rate_to_dose_unit(self.telemetry_tab.dose_unit_var.get())
+            if hasattr(self, 'telemetry_tab')
+            else valid_dose_units[0]
+        )
+        dose_unit = cfg.get('dose_unit', tel_dose_unit)
+        if max_d is None or dose_unit not in valid_dose_units:
+            dose_unit = tel_dose_unit if tel_dose_unit in valid_dose_units else valid_dose_units[0]
 
         pct_map = {}
         if max_t is not None:

@@ -175,13 +175,64 @@ class ResultsPanel(ttk.LabelFrame):
         self.stop_measurement_spinner()
         if self.meas_progress_frame.winfo_ismapped():
             self.meas_progress_frame.pack_forget()
+            
+    def apply_units(self):
+        """Refreshes whichever table (Photopeaks or Survey Track) is currently active."""
+        if hasattr(self.controller, 'notebook') and hasattr(self.controller, 'map_tab'):
+            if self.controller.notebook.index(self.controller.notebook.select()) == self.controller.notebook.index(self.controller.map_tab):
+                self.update_track()
+                return
+        self.update_peaks()
+        
+    PEAK_TABLE_COLUMNS = (
+        "N", "Isotope", "Type", "Energy", "Lib_E", "Diff",
+        "Intensity", "Sigma", "Lib_FWHM", "Meas_FWHM", "Rayleigh", "Area", "Activity",
+    )
+
+    def get_peak_column_headings(self):
+        """Returns the current display heading for every photopeak table column."""
+        u = self.controller.units
+        return {
+            "N": "N°",
+            "Isotope": "Isotope",
+            "Type": "Type",
+            "Energy": "Meas_E [keV]",
+            "Lib_E": "Lib_E [keV]",
+            "Diff": "Diff [keV]",
+            "Intensity": "Intensity [%]",
+            "Sigma": "Sigma [-]",
+            "Lib_FWHM": "Lib_FWHM [keV]",
+            "Meas_FWHM": "Meas_FWHM [keV]",
+            "Rayleigh": "Rayleigh [-]",
+            "Area": "Area [cts]",
+            "Activity": u.activity_header(),
+        }
+
+    def get_visible_peak_columns(self):
+        """Returns the active visible photopeak columns in canonical order (at least one)."""
+        selected = getattr(self.controller, 'visible_peak_columns', None)
+        if selected:
+            visible = tuple(c for c in self.PEAK_TABLE_COLUMNS if c in selected)
+            if visible:
+                return visible
+        return self.PEAK_TABLE_COLUMNS
+
+    def apply_peak_columns(self):
+        """Updates visible photopeak columns in-place without losing row selection or scroll position."""
+        if "Energy" in self.tree.cget("columns"):
+            self.tree.config(displaycolumns=self.get_visible_peak_columns())
 
     def update_peaks(self):
         self.config(text=" Identified photopeaks ")
-        cols = ("N", "Isotope", "Type", "Energy", "Lib_E", "Diff", "Intensity", "Sigma", "Lib_FWHM", "Meas_FWHM", "Rayleigh", "Area", "Activity")
-        headings = {"N": "N°", "Isotope": "Isotope", "Type": "Type", "Energy": "Meas_E [keV]", "Lib_E": "Lib_E [keV]", "Diff": "Diff [keV]", "Intensity": "Intensity [%]", "Sigma": "Sigma [-]", "Lib_FWHM": "Lib_FWHM [keV]", "Meas_FWHM": "Meas_FWHM [keV]", "Rayleigh": "Rayleigh [-]", "Area": "Area [cts]", "Activity": "Activity [Bq]"}
-        self.tree.config(columns=cols, displaycolumns=cols)
-        
+        u = self.controller.units
+        cols = self.PEAK_TABLE_COLUMNS
+        headings = self.get_peak_column_headings()
+        visible_cols = self.get_visible_peak_columns()
+
+        # Set columns before displaycolumns so switching from the 8-column track table never raises TclError
+        self.tree.config(columns=cols)
+        self.tree.config(displaycolumns=visible_cols)
+
         for col in cols:
             self.tree.heading(col, text=headings[col], command=lambda c=col: self._sort_table(c))
             if col == "N":
@@ -191,9 +242,11 @@ class ResultsPanel(ttk.LabelFrame):
             else:
                 self.tree.column(col, width=70, minwidth=50, stretch=True, anchor='center')
 
-        for item in self.tree.get_children(): self.tree.delete(item)
-        if self.controller.results_df is None or self.controller.results_df.empty: return
-        
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        if self.controller.results_df is None or self.controller.results_df.empty:
+            return
+
         # 1. Fetch accumulation time
         if getattr(self.controller, "is_live_data_active", False):
             t = getattr(self.controller, "accumulation_time_sec", 0.0)
@@ -202,12 +255,12 @@ class ResultsPanel(ttk.LabelFrame):
                 t = float(self.controller.time_var.get())
             except (AttributeError, ValueError, TypeError, tk.TclError):
                 t = getattr(self.controller, "accumulation_time_sec", 0.0)
-        if t <= 0.0:
-            t = getattr(self.controller, "accumulation_time_sec", 0.0)
+            if t <= 0.0:
+                t = getattr(self.controller, "accumulation_time_sec", 0.0)
         if t <= 0.0:
             t = 1.0
 
-        # 2. Calculate Activity via the centralized physics helper
+        # 2. Calculate Activity in SI [Bq] via the centralized physics helper
         model_name = getattr(self.controller, 'detector_model', 'Radiacode 110')
         apply_activity(self.controller.results_df, t, model_name)
 
@@ -215,9 +268,9 @@ class ResultsPanel(ttk.LabelFrame):
             area = float(row.get("Area", 0.0))
             if pd.isna(area):
                 area = 0.0
-            activity = float(row.get("Activity", 0.0))
-            if pd.isna(activity):
-                activity = 0.0
+            activity_bq = float(row.get("Activity", 0.0))
+            if pd.isna(activity_bq):
+                activity_bq = 0.0
 
             self.tree.insert("", "end", iid=f"peak_{idx}", values=(
                 i,
@@ -232,15 +285,26 @@ class ResultsPanel(ttk.LabelFrame):
                 row.get("Measured_FWHM", 0.0),
                 row.get("Rayleigh", 0.0),
                 area,
-                f"{activity:.2f}"
+                u.format_activity(activity_bq),
             ))
-            
+
     def update_track(self):
         self.config(text=" Survey Track Data ")
+        u = self.controller.units
         cols = ("N", "Time", "Lat", "Lon", "Dose", "CPS", "Accuracy", "Temp")
-        headings = {"N": "N°", "Time": "Time", "Lat": "Lat [°]", "Lon": "Lon [°]", "Dose": "Dose [nSv/h]", "CPS": "CPS [-]", "Accuracy": "Acc [m]", "Temp": "Temp [°C]"}
-        self.tree.config(columns=cols, displaycolumns=cols)
-        
+        headings = {
+            "N": "N°",
+            "Time": "Time",
+            "Lat": "Lat [°]",
+            "Lon": "Lon [°]",
+            "Dose": f"Dose [{u.track_dose_rate_unit()}]",
+            "CPS": "Count rate [cps]",
+            "Accuracy": f"Acc [{u.acc_unit()}]",
+            "Temp": f"Temp [{u.temp_unit()}]",
+        }
+        self.tree.config(columns=cols)
+        self.tree.config(displaycolumns=cols)
+
         for col in cols:
             self.tree.heading(col, text=headings[col], command=lambda c=col: self._sort_table(c))
             if col == "N":
@@ -250,22 +314,24 @@ class ResultsPanel(ttk.LabelFrame):
             else:
                 self.tree.column(col, width=70, minwidth=50, stretch=True, anchor='center')
 
-        for item in self.tree.get_children(): self.tree.delete(item)
-        if self.controller.current_track_df is None or self.controller.current_track_df.empty: return
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        if self.controller.current_track_df is None or self.controller.current_track_df.empty:
+            return
         df = self.controller.current_track_df
         for i, (idx, row) in enumerate(df.iterrows(), start=1):
             time_val = row.get('time', pd.NaT)
             time_str = time_val.strftime('%Y-%m-%d %H:%M:%S') if pd.notnull(time_val) else "---"
-            
+
             self.tree.insert("", "end", iid=f"track_{idx}", values=(
-                i, 
+                i,
                 time_str,
-                f"{row['lat']:.5f}", 
-                f"{row['lon']:.5f}", 
-                f"{row['dose']*10:.1f}", 
+                f"{row['lat']:.5f}",
+                f"{row['lon']:.5f}",
+                f"{u.rctrk_raw_to_track_dose_rate(float(row['dose'])):.1f}",
                 f"{row['cps']:.1f}",
-                f"{row.get('accuracy', 0.0):.1f}",
-                f"{row.get('temperature', 0.0):.1f}"
+                f"{u.meters_to_acc(float(row.get('accuracy', 0.0))):.1f}",
+                f"{u.temp_from_c(float(row.get('temperature', 0.0))):.1f}",
             ))
 
     def _sort_table(self, col):
@@ -338,6 +404,7 @@ class ResultsPanel(ttk.LabelFrame):
                 return entries[key].get().strip() if key in entries else ""
 
             try:
+                u = self.controller.units
                 if is_peaks:
                     if self.controller.results_df is None:
                         self.controller.results_df = pd.DataFrame()
@@ -356,7 +423,7 @@ class ResultsPanel(ttk.LabelFrame):
                         'Measured_FWHM': float(_val('Meas_FWHM') or 0),
                         'Rayleigh': float(_val('Rayleigh') or 0),
                         'Area': float(_val('Area') or 0),
-                        'Activity': float(_val('Activity') or 0),
+                        'Activity': u.activity_to_bq(float(_val('Activity') or 0)),
                         'Amplitude': 0.0,
                         'Sigma_keV': 1.0,
                         'Channel': 0
@@ -380,10 +447,10 @@ class ResultsPanel(ttk.LabelFrame):
                         'time': parsed_time,
                         'lat': float(_val('Lat') or 0),
                         'lon': float(_val('Lon') or 0),
-                        'dose': float(_val('Dose') or 0) / 10.0,
+                        'dose': u.track_dose_rate_to_rctrk_raw(float(_val('Dose') or 0)),
                         'cps': float(_val('CPS') or 0),
-                        'accuracy': float(_val('Accuracy') or 0),
-                        'temperature': float(_val('Temp') or 0)
+                        'accuracy': u.acc_to_meters(float(_val('Accuracy') or 0)),
+                        'temperature': u.temp_to_c(float(_val('Temp') or 0)),
                     }
                     new_df = pd.DataFrame([new_row], index=[new_idx])
                     self.controller.current_track_df = pd.concat([self.controller.current_track_df, new_df], sort=False)
@@ -440,38 +507,48 @@ class ResultsPanel(ttk.LabelFrame):
             self.controller.update_track_report()
 
     def _save_current_table(self):
-        cols = self.tree.cget("columns")
-        if not cols or not self.tree.get_children():
+        all_cols = list(self.tree.cget("columns"))
+        if not all_cols or not self.tree.get_children():
             messagebox.showwarning("No Data", "The current table is empty.")
             return
-            
+
         file_path = filedialog.asksaveasfilename(
-            defaultextension=".csv", 
-            filetypes=[("CSV Files", "*.csv"), ("Text Files", "*.txt"), ("All Files", "*.*")]
+            defaultextension=".csv",
+            filetypes=[("CSV Files", "*.csv"), ("Text Files", "*.txt"), ("All Files", "*.*")],
         )
-        if not file_path: 
+        if not file_path:
             return
 
         try:
-            headings = [self.tree.heading(col)['text'] for col in cols]
-            data = [self.tree.item(item, 'values') for item in self.tree.get_children()]
-            export_df = pd.DataFrame(data, columns=headings)
             current_tab = self.controller.notebook.index(self.controller.notebook.select())
             is_track = (current_tab == self.controller.notebook.index(self.controller.map_tab))
-            # Open file for output
+
+            if is_track:
+                export_cols = all_cols
+            else:
+                export_cols = [c for c in self.get_visible_peak_columns() if c in all_cols]
+
+            col_indices = [all_cols.index(c) for c in export_cols]
+            headings = [self.tree.heading(col)['text'] for col in export_cols]
+            data = []
+            for item in self.tree.get_children():
+                vals = self.tree.item(item, 'values')
+                data.append(tuple(vals[idx] for idx in col_indices))
+
+            export_df = pd.DataFrame(data, columns=headings)
             with open(file_path, "w", newline="", encoding="utf-8") as f:
                 f.write(self._generate_metadata_header(is_track=is_track))
                 if file_path.endswith('.csv'):
                     export_df.to_csv(f, index=False)
                 else:
                     f.write(export_df.to_string(index=False))
-                    
+
             messagebox.showinfo("Success", "Table data successfully saved.")
         except Exception as e:
             messagebox.showerror("Save Error", f"An error occurred:\n{str(e)}")
 
     def export_peaks_table_to_path(self, filepath):
-        """Exports the identified photopeaks table directly from results_df with metadata header."""
+        """Exports the currently displayed photopeak columns from results_df with metadata header."""
         df_res = getattr(self.controller, 'results_df', None)
         if df_res is None or df_res.empty:
             raise ValueError("No identified photopeaks available to save.")
@@ -483,8 +560,8 @@ class ResultsPanel(ttk.LabelFrame):
                 t = float(self.controller.time_var.get())
             except (AttributeError, ValueError, TypeError, tk.TclError):
                 t = getattr(self.controller, "accumulation_time_sec", 0.0)
-        if t <= 0.0:
-            t = getattr(self.controller, "accumulation_time_sec", 0.0)
+            if t <= 0.0:
+                t = getattr(self.controller, "accumulation_time_sec", 0.0)
         if t <= 0.0:
             t = 1.0
 
@@ -492,11 +569,11 @@ class ResultsPanel(ttk.LabelFrame):
         model_name = getattr(self.controller, 'detector_model', 'Radiacode 110')
         apply_activity(df_copy, t, model_name)
 
-        headings = [
-            "N°", "Isotope", "Type", "Meas_E [keV]", "Lib_E [keV]", "Diff [keV]",
-            "Intensity [%]", "Sigma [-]", "Lib_FWHM [keV]", "Meas_FWHM [keV]",
-            "Rayleigh [-]", "Area [cts]", "Activity [Bq]",
-        ]
+        u = self.controller.units
+        visible_cols = self.get_visible_peak_columns()
+        headings_map = self.get_peak_column_headings()
+        headings = [headings_map[col] for col in visible_cols]
+
         rows = []
         for i, (_, row) in enumerate(df_copy.iterrows(), start=1):
             area = float(row.get("Area", 0.0))
@@ -505,21 +582,23 @@ class ResultsPanel(ttk.LabelFrame):
             activity = float(row.get("Activity", 0.0))
             if pd.isna(activity):
                 activity = 0.0
-            rows.append((
-                i,
-                row.get("Isotope", ""),
-                row.get("Type", "Gamma"),
-                row.get("Measured_E", 0.0),
-                row.get("Lib_E", 0.0),
-                row.get("Diff", 0.0),
-                row.get("Intensity", 0.0),
-                row.get("Sigma", 0.0),
-                row.get("Expected_FWHM", 0.0),
-                row.get("Measured_FWHM", 0.0),
-                row.get("Rayleigh", 0.0),
-                area,
-                f"{activity:.2f}",
-            ))
+
+            row_map = {
+                "N": i,
+                "Isotope": row.get("Isotope", ""),
+                "Type": row.get("Type", "Gamma"),
+                "Energy": row.get("Measured_E", 0.0),
+                "Lib_E": row.get("Lib_E", 0.0),
+                "Diff": row.get("Diff", 0.0),
+                "Intensity": row.get("Intensity", 0.0),
+                "Sigma": row.get("Sigma", 0.0),
+                "Lib_FWHM": row.get("Expected_FWHM", 0.0),
+                "Meas_FWHM": row.get("Measured_FWHM", 0.0),
+                "Rayleigh": row.get("Rayleigh", 0.0),
+                "Area": area,
+                "Activity": u.format_activity(activity),
+            }
+            rows.append(tuple(row_map[col] for col in visible_cols))
 
         export_df = pd.DataFrame(rows, columns=headings)
         with open(filepath, "w", newline="", encoding="utf-8") as f:
@@ -603,7 +682,7 @@ class ResultsPanel(ttk.LabelFrame):
         import re
         from datetime import datetime
 
-        # Strict filter to strip all invisible newlines/carriage returns that corrupt formatting
+        # Filter to strip all invisible newlines/carriage returns that corrupt formatting
         def clean_str(val):
             return str(val).replace('\n', ' ').replace('\r', ' ').strip()
 
@@ -744,6 +823,7 @@ class ResultsPanel(ttk.LabelFrame):
 
         rows = [
             ("Export date & time", current_time),
+            ("Units", self.controller.units.summary_str()),
             (sample_label, sample_str),
             ("Detector model", model),
             ("Detector firmware", fw),
