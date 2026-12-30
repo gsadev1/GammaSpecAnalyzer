@@ -30,13 +30,13 @@ chem_comp = [
     r'$\mathrm{NaCa_3(UO_2)(SO_4)(CO_3)_3F\cdot 10H_2O}$',     # 12: schröckingerite
     r'$\mathrm{Mg(UO_2)_2(SiO_3OH)_2\cdot 6H_2O}$',            # 13: sklodowskite
     r'$\mathrm{ThO_2}$',                                       # 14: thorianite
-    r'$\mathrm{Cu(UO_2)_2(PO_4)_2\cdot 12H_2O}$',              # 15: torbernite
-    r'$\mathrm{Cu(UO_2)_2(PO_4)_2\cdot 8H_2O}$',               # 16: metatorbernite
-    r'$\mathrm{UO_2}$',                                        # 17: uraninite
-    r'$\mathrm{Ca(UO_2)_2(SiO_3OH)_2\cdot 5H_2O}$',            # 18: uranophane
-    r'$\mathrm{(UO_2)_6(SO_4)O_2(OH)_6\cdot 14H_2O}$',         # 19: uranopilite
-    r'$\mathrm{(Th,U)SiO_4}$',                                 # 20: uranothorite (variety of thorite)
-    r'$\mathrm{Th(SiO_4)}$',                                   # 21: thorite
+    r'$\mathrm{Th(SiO_4)}$',                                   # 15: thorite
+    r'$\mathrm{Cu(UO_2)_2(PO_4)_2\cdot 12H_2O}$',              # 16: torbernite
+    r'$\mathrm{Cu(UO_2)_2(PO_4)_2\cdot 8H_2O}$',               # 17: metatorbernite
+    r'$\mathrm{UO_2}$',                                        # 18: uraninite
+    r'$\mathrm{Ca(UO_2)_2(SiO_3OH)_2\cdot 5H_2O}$',            # 19: uranophane
+    r'$\mathrm{(UO_2)_6(SO_4)O_2(OH)_6\cdot 14H_2O}$',         # 20: uranopilite
+    r'$\mathrm{(Th,U)SiO_4}$',                                 # 21: uranothorite (variety of thorite)
     r'$\mathrm{Ca(UO_2)(CO_3)_2\cdot 5H_2O}$',                 # 22: zellerite
     r'$\mathrm{Cu(UO_2)_2(AsO_4)_2\cdot 12H_2O}$',             # 23: zeunerite
     r'$\mathrm{K_2[(UO_2)_4(SO_4)_2O_2(OH)_2]\cdot 4H_2O}$'    # 24: zippeite
@@ -60,14 +60,14 @@ def get_chem_suffix(filename):
         return f" ({chem_comp[12]})"
     elif "sklodowskite" in fn_lower: return f" ({chem_comp[13]})"
     elif "thorianite" in fn_lower: return f" ({chem_comp[14]})"
+    elif "thorite" in fn_lower: return f" ({chem_comp[15]})"
     elif "torbernite-meta" in fn_lower or "metatorbernite" in fn_lower:
         return f" ({chem_comp[16]})"
-    elif "torbernite" in fn_lower: return f" ({chem_comp[15]})"
-    elif "uraninite" in fn_lower: return f" ({chem_comp[17]})"
-    elif "uranophane" in fn_lower: return f" ({chem_comp[18]})"
-    elif "uranopilite" in fn_lower: return f" ({chem_comp[19]})"
-    elif "uranothorite" in fn_lower: return f" ({chem_comp[20]})"
-    elif "thorite" in fn_lower: return f" ({chem_comp[21]})"
+    elif "torbernite" in fn_lower: return f" ({chem_comp[17]})"
+    elif "uraninite" in fn_lower: return f" ({chem_comp[18]})"
+    elif "uranophane" in fn_lower: return f" ({chem_comp[19]})"
+    elif "uranopilite" in fn_lower: return f" ({chem_comp[20]})"
+    elif "uranothorite" in fn_lower: return f" ({chem_comp[21]})"
     elif "zellerite" in fn_lower: return f" ({chem_comp[22]})"
     elif "zeunerite" in fn_lower: return f" ({chem_comp[23]})"
     elif "zippeite" in fn_lower: return f" ({chem_comp[24]})"
