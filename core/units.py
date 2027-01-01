@@ -197,6 +197,9 @@ class UnitManager:
     # --- Activity (internal Bq) ---
     def activity_header(self):
         return f"Activity [{self.activity_unit}]"
+    
+    def activity_unc_header(self):
+        return f"Act. ±1σ [{self.activity_unit}]"
 
     def activity_from_bq(self, val_bq):
         if self.activity_unit == "nCi":

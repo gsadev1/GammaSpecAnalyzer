@@ -186,7 +186,7 @@ class ResultsPanel(ttk.LabelFrame):
         
     PEAK_TABLE_COLUMNS = (
         "N", "Isotope", "Type", "Energy", "Lib_E", "Diff",
-        "Intensity", "Sigma", "Lib_FWHM", "Meas_FWHM", "Rayleigh", "Area", "Activity",
+        "Intensity", "Sigma", "Lib_FWHM", "Meas_FWHM", "Rayleigh", "Area", "Activity", "Activity_Unc",
     )
 
     def get_peak_column_headings(self):
@@ -206,6 +206,7 @@ class ResultsPanel(ttk.LabelFrame):
             "Rayleigh": "Rayleigh [-]",
             "Area": "Area [cts]",
             "Activity": u.activity_header(),
+            "Activity_Unc": u.activity_unc_header(),
         }
 
     def get_visible_peak_columns(self):
@@ -237,8 +238,8 @@ class ResultsPanel(ttk.LabelFrame):
             self.tree.heading(col, text=headings[col], command=lambda c=col: self._sort_table(c))
             if col == "N":
                 self.tree.column(col, width=40, minwidth=40, stretch=False, anchor='center')
-            elif col in ["Isotope", "Type"]:
-                self.tree.column(col, width=80, minwidth=60, stretch=True, anchor='center')
+            elif col in ["Isotope", "Type", "Activity_Unc"]:
+                self.tree.column(col, width=85, minwidth=60, stretch=True, anchor='center')
             else:
                 self.tree.column(col, width=70, minwidth=50, stretch=True, anchor='center')
 
@@ -271,6 +272,9 @@ class ResultsPanel(ttk.LabelFrame):
             activity_bq = float(row.get("Activity", 0.0))
             if pd.isna(activity_bq):
                 activity_bq = 0.0
+            activity_unc_bq = float(row.get("Activity_Unc", 0.0))
+            if pd.isna(activity_unc_bq):
+                activity_unc_bq = 0.0
 
             self.tree.insert("", "end", iid=f"peak_{idx}", values=(
                 i,
@@ -286,6 +290,7 @@ class ResultsPanel(ttk.LabelFrame):
                 row.get("Rayleigh", 0.0),
                 area,
                 u.format_activity(activity_bq),
+                u.format_activity(activity_unc_bq),
             ))
 
     def update_track(self):
@@ -347,10 +352,11 @@ class ResultsPanel(ttk.LabelFrame):
                 self.controller.results_df.sort_index(ascending=ascending, inplace=True)
             else:
                 col_map = {
-                    "Isotope": "Isotope", "Type": "Type", "Energy": "Measured_E", "Lib_E": "Lib_E", 
-                    "Diff": "Diff", "Intensity": "Intensity", "Sigma": "Sigma", 
-                    "Lib_FWHM": "Expected_FWHM", "Meas_FWHM": "Measured_FWHM", 
-                    "Rayleigh": "Rayleigh", "Area": "Area", "Activity": "Activity"
+                    "Isotope": "Isotope", "Type": "Type", "Energy": "Measured_E", "Lib_E": "Lib_E",
+                    "Diff": "Diff", "Intensity": "Intensity", "Sigma": "Sigma",
+                    "Lib_FWHM": "Expected_FWHM", "Meas_FWHM": "Measured_FWHM",
+                    "Rayleigh": "Rayleigh", "Area": "Area", "Activity": "Activity",
+                    "Activity_Unc": "Activity_Unc",
                 }
                 if col in col_map:
                     self.controller.results_df.sort_values(by=col_map[col], ascending=ascending, inplace=True)
@@ -423,7 +429,9 @@ class ResultsPanel(ttk.LabelFrame):
                         'Measured_FWHM': float(_val('Meas_FWHM') or 0),
                         'Rayleigh': float(_val('Rayleigh') or 0),
                         'Area': float(_val('Area') or 0),
+                        'Uncertainty': 0.0,
                         'Activity': u.activity_to_bq(float(_val('Activity') or 0)),
+                        'Activity_Unc': u.activity_to_bq(float(_val('Activity_Unc') or 0)),
                         'Amplitude': 0.0,
                         'Sigma_keV': 1.0,
                         'Channel': 0
@@ -582,6 +590,9 @@ class ResultsPanel(ttk.LabelFrame):
             activity = float(row.get("Activity", 0.0))
             if pd.isna(activity):
                 activity = 0.0
+            activity_unc = float(row.get("Activity_Unc", 0.0))
+            if pd.isna(activity_unc):
+                activity_unc = 0.0
 
             row_map = {
                 "N": i,
@@ -597,6 +608,7 @@ class ResultsPanel(ttk.LabelFrame):
                 "Rayleigh": row.get("Rayleigh", 0.0),
                 "Area": area,
                 "Activity": u.format_activity(activity),
+                "Activity_Unc": u.format_activity(activity_unc),
             }
             rows.append(tuple(row_map[col] for col in visible_cols))
 

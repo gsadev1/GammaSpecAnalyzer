@@ -257,7 +257,7 @@ def load_spectrum_file(filepath):
     # 1. Strip whitespace and convert to lowercase
     df.columns = df.columns.str.strip().str.lower()
 
-    # 2. Substring normalizer: safely maps exactly one column each for channel, energy, and count
+    # 2. Substring normalizer: maps exactly one column each for channel, energy, and count
     new_cols = {}
     for col in df.columns:
         if 'channel' in col and 'channel' not in new_cols.values():
@@ -276,7 +276,7 @@ def load_spectrum_file(filepath):
 
     df.rename(columns=new_cols, inplace=True)
 
-    # 3. Cast to strict internal types
+    # 3. Cast to internal types
     return df.astype({"channel": "int64", "energy": "float64", "count": "int64"})
 
 def parse_spectra_files(p_s, p_b):
@@ -302,7 +302,7 @@ def calculate_efficiency(energies, detector_model="Radiacode 110"):
     return np.where(e_arr <= 60.0, 1.0, (60.0 / e_arr) ** exp)
 
 def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
-    """Calculates and updates the 'Activity' [Bq] column in-place on results_df."""
+    """Calculates and updates 'Activity' [Bq] and 'Activity_Unc' (1-sigma statistical, [Bq]) in-place."""
     if results_df is None or results_df.empty:
         return results_df
 
@@ -313,7 +313,26 @@ def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
     area = pd.to_numeric(results_df['Area'], errors='coerce').fillna(0.0)
 
     epsilon = calculate_efficiency(energy.values, detector_model)
-    results_df['Activity'] = area / (t * epsilon * (intensity / 100.0))
+    denom = t * epsilon * (intensity / 100.0)
+    activity = area / denom
+    results_df['Activity'] = activity
+
+    # 1-sigma statistical uncertainty: net peak area (Poisson + SNIP continuum) + library yield uncertainty (ignoring epsilon "geometry" efficiency for now)
+    if 'Area_Unc' in results_df.columns:
+        area_unc = pd.to_numeric(results_df['Area_Unc'], errors='coerce')
+        area_unc = area_unc.fillna(np.sqrt(np.maximum(area, 0.0)))
+    else:
+        area_unc = np.sqrt(np.maximum(area, 0.0))
+
+    if 'Uncertainty' in results_df.columns:
+        yield_unc_pct = pd.to_numeric(results_df['Uncertainty'], errors='coerce').fillna(0.0).clip(lower=0.0)
+    else:
+        yield_unc_pct = pd.Series(0.0, index=results_df.index, dtype=float)
+
+    rel_yield_unc = yield_unc_pct / intensity
+    results_df['Activity_Unc'] = np.sqrt(
+        (area_unc / denom) ** 2 + (activity * rel_yield_unc) ** 2
+    )
     return results_df
 
 def gaussian(x, a, mu, sigma):
@@ -498,10 +517,20 @@ def compute_peaks(df_sample, df_iso, allowed_chains, tolerance_base, model="Comp
                 e_m_final = energies[fit_idx]
         except Exception:
             fit_a = np.max(y_fit) if len(y_fit) > 0 else 0
+            fit_mu_chan = float(fit_idx)
             fit_sigma_chan = sigma_guess_chan
             gaussian_area = np.sum(np.maximum(y_fit, 0))
             experimental_fwhm = approx_fwhm_kev
             e_m_final = energies[fit_idx]
+
+        # 1-sigma statistical uncertainty of net peak area: sqrt(A_net + 2 * B_ROI) over +/- 2.5 sigma
+        roi_half = max(2, int(np.ceil(2.5 * fit_sigma_chan)))
+        roi_center = int(round(fit_mu_chan)) if 0 <= fit_mu_chan < len(continuum) else fit_idx
+        roi_start = max(0, roi_center - roi_half)
+        roi_end = min(len(continuum), roi_center + roi_half + 1)
+        bg_roi = float(np.sum(np.maximum(continuum[roi_start:roi_end], 0.0)))
+        net_area_pos = max(float(gaussian_area), 0.0)
+        area_unc = float(np.sqrt(net_area_pos + 2.0 * bg_roi)) if net_area_pos > 0.0 else 0.0
 
         tol = current_tol_base * (1 + (e_m_final / 1000))
         if sig > 12.0:
@@ -546,6 +575,7 @@ def compute_peaks(df_sample, df_iso, allowed_chains, tolerance_base, model="Comp
                 'Measured_FWHM': round(experimental_fwhm, 2),
                 'Rayleigh': round(rayleigh_ratio, 3),
                 'Area': round(gaussian_area, 1),
+                'Area_Unc': round(area_unc, 2),
                 'Amplitude': round(fit_a, 2),
                 'Sigma_keV': round(fit_sigma_chan * kev_per_channel, 3),
                 'Channel': int(df_sample['channel'].values[fit_idx]),
