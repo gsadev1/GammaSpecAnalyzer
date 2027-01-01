@@ -9,11 +9,7 @@ from datetime import datetime
 
 class TelemetryTab(ttk.Frame):
     def __init__(self, parent, controller):
-        
-        @property
-        def session_dose_uncertainty_usv(self):
-            return float(np.sqrt(max(self._session_dose_var_usv2, 0.0)))
-    
+         
         super().__init__(parent, padding=5)
         self.controller = controller
 
@@ -42,6 +38,10 @@ class TelemetryTab(ttk.Frame):
         self._resize_job = None
 
         self._create_layout()
+    
+    @property
+    def session_dose_uncertainty_usv(self):
+        return 2.0 * float(np.sqrt(max(self._session_dose_var_usv2, 0.0)))
         
     def _create_layout(self):
         toolbar_frame = ttk.Frame(self)
@@ -369,7 +369,7 @@ class TelemetryTab(ttk.Frame):
         batt_val = data_dict.get('battery', None)
 
         if self._session_dose_usv > 0.0 and self._session_dose_var_usv2 > 0.0:
-            sess_unc_usv = float(np.sqrt(self._session_dose_var_usv2))
+            sess_unc_usv = 2.0 * float(np.sqrt(self._session_dose_var_usv2))
             sess_unc_pct = 100.0 * sess_unc_usv / self._session_dose_usv
         else:
             sess_unc_usv = 0.0
@@ -492,7 +492,7 @@ class TelemetryTab(ttk.Frame):
                 times, s_lo, s_hi,
                 where=p['valid_s_err'],
                 color='#16a34a', alpha=0.18, linewidth=0, zorder=1,
-                label=f'Uncertainty ±1σ ({s_unc_lbl}, ±{last_s_pct:.1f} %)',
+                label=f'Uncertainty ±2σ ({s_unc_lbl}, ±{last_s_pct:.1f} %)',
             )
 
         # --- Plot 4: Device Temperature ---
@@ -690,7 +690,7 @@ class TelemetryTab(ttk.Frame):
             s_unc_lbl = u.format_dose_value(p['session_unc_usv_last'], accum_unit)
             leg_txt = self._live_artists.get('session_unc_leg_text')
             if leg_txt is not None:
-                leg_txt.set_text(f'Uncertainty ±1σ ({s_unc_lbl}, ±{last_s_pct:.1f} %)')
+                leg_txt.set_text(f'Uncertainty ±2σ ({s_unc_lbl}, ±{last_s_pct:.1f} %)')
             s_min = min(s_min, float(np.nanmin(s_lo[p['valid_s_err']])))
             s_max = max(s_max, float(np.nanmax(s_hi[p['valid_s_err']])))
 
@@ -765,8 +765,8 @@ class TelemetryTab(ttk.Frame):
             'A - count rate [cps]': self.history['A - count rate [count/s]'],
             'A - count rate uncertainty [%]': self.history['A - count rate uncertainty [%]'],
             f'Session dose [{accum_unit}]': sess_vals,
-            f'Session dose ±1σ [{accum_unit}]': sess_unc_vals,
-            'Session dose ±1σ [%]': self.history['Session dose uncertainty [%]'],
+            f'Session dose ±2σ [{accum_unit}]': sess_unc_vals,
+            'Session dose ±2σ [%]': self.history['Session dose uncertainty [%]'],
             f'Temperature [{temp_unit}]': temp_vals,
             'Battery [%]': self.history['Battery [%]'],
         })

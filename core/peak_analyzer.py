@@ -302,7 +302,7 @@ def calculate_efficiency(energies, detector_model="Radiacode 110"):
     return np.where(e_arr <= 60.0, 1.0, (60.0 / e_arr) ** exp)
 
 def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
-    """Calculates and updates 'Activity' [Bq] and 'Activity_Unc' (1-sigma statistical, [Bq]) in-place."""
+    """Calculates and updates 'Activity' [Bq] and 'Activity_Unc' (2-sigma statistical, [Bq]) in-place."""
     if results_df is None or results_df.empty:
         return results_df
 
@@ -317,7 +317,7 @@ def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
     activity = area / denom
     results_df['Activity'] = activity
 
-    # 1-sigma statistical uncertainty: net peak area (Poisson + SNIP continuum) + library yield uncertainty (ignoring epsilon "geometry" efficiency for now)
+    # 2-sigma (95.4% CI) statistical uncertainty: 2 * RSS(net peak area, library yield, ignoring geometry efficiency for now!)
     if 'Area_Unc' in results_df.columns:
         area_unc = pd.to_numeric(results_df['Area_Unc'], errors='coerce')
         area_unc = area_unc.fillna(np.sqrt(np.maximum(area, 0.0)))
@@ -330,9 +330,10 @@ def apply_activity(results_df, live_time_sec, detector_model="Radiacode 110"):
         yield_unc_pct = pd.Series(0.0, index=results_df.index, dtype=float)
 
     rel_yield_unc = yield_unc_pct / intensity
-    results_df['Activity_Unc'] = np.sqrt(
+    sigma_1 = np.sqrt(
         (area_unc / denom) ** 2 + (activity * rel_yield_unc) ** 2
     )
+    results_df['Activity_Unc'] = 2.0 * sigma_1
     return results_df
 
 def gaussian(x, a, mu, sigma):

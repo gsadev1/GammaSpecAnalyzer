@@ -199,7 +199,7 @@ class UnitManager:
         return f"Activity [{self.activity_unit}]"
     
     def activity_unc_header(self):
-        return f"Act. ±1σ [{self.activity_unit}]"
+        return f"Act. ±2σ [{self.activity_unit}]"
 
     def activity_from_bq(self, val_bq):
         if self.activity_unit == "nCi":
