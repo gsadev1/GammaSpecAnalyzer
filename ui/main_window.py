@@ -61,7 +61,7 @@ class GammaSpecApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.device_info_str = ""
-        self.title("Gamma Spectroscopy Analyzer - v1.0")
+        self.title("Gamma Spectroscopy Analyzer - v1.1")
         self.geometry("1400x850")
         try:
             self.state('zoomed')
@@ -69,7 +69,7 @@ class GammaSpecApp(tk.Tk):
             self.attributes('-zoomed', True)
         
         try:
-            myappid = 'radiacode.gammaspecanalyzer.gui.1.0'
+            myappid = 'radiacode.gammaspecanalyzer.gui.1.1'
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
         except Exception:
             pass

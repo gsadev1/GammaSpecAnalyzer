@@ -262,7 +262,7 @@ class MapTab(ttk.Frame):
         self.map_widget = tkintermapview.TkinterMapView(
             map_wrapper,
             corner_radius=0,
-            user_agent="GammaSpecAnalyzer/1.0"
+            user_agent="GammaSpecAnalyzer/1.1"
         )
         self.map_widget.set_tile_server(
             "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
