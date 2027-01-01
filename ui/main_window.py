@@ -1560,6 +1560,7 @@ class GammaSpecApp(tk.Tk):
                     if 'cal_cw_color' in d: self.cal_tab.cal_cw_color_var.set(d['cal_cw_color'])
                     if 'cal_log_y' in d: self.cal_tab.cal_log_y_var.set(d['cal_log_y'])
                     if 'cal_show_cursor' in d: self.cal_tab.show_cursor_var.set(d['cal_show_cursor'])
+                    
                     if 'telemetry_show_uncertainty' in d:
                         self.telemetry_tab.show_uncertainty_var.set(d['telemetry_show_uncertainty'])
                     self.units.configure(
@@ -1567,10 +1568,18 @@ class GammaSpecApp(tk.Tk):
                             rad_unit=d.get('rad_unit', 'Sv'),
                             activity_unit=d.get('activity_unit', 'Bq'),
                     )
+                    
                     if 'visible_peak_columns' in d and isinstance(d['visible_peak_columns'], list):
-                        valid_cols = [c for c in ResultsPanel.PEAK_TABLE_COLUMNS if c in d['visible_peak_columns']]
+                        saved_visible = set(d['visible_peak_columns'])
+                        saved_known = set(d.get('known_peak_columns', d['visible_peak_columns']))
+                        newly_added = [c for c in ResultsPanel.PEAK_TABLE_COLUMNS if c not in saved_known]
+                        valid_cols = [
+                                c for c in ResultsPanel.PEAK_TABLE_COLUMNS
+                                if c in saved_visible or c in newly_added
+                        ]
                         if valid_cols:
                             self.visible_peak_columns = valid_cols
+                    
                     self.apply_unit_settings(save=False)
                     tel_unit = d.get('telemetry_dose_unit')
                     if tel_unit and tel_unit in self.units.telemetry_dose_rate_units():
@@ -1610,6 +1619,7 @@ class GammaSpecApp(tk.Tk):
             'activity_unit': self.units.activity_unit,
             'telemetry_dose_unit': self.telemetry_tab.dose_unit_var.get(),
             'visible_peak_columns': self.visible_peak_columns,
+            'known_peak_columns': list(ResultsPanel.PEAK_TABLE_COLUMNS),
             'smooth_val': self.spectrum_tab.smooth_var.get(), 'overlay_group': self.spectrum_tab.overlay_group_var.get(),
             'xscale_var': self.spectrum_tab.xscale_var.get(),
             'show_cursor': self.spectrum_tab.show_cursor_var.get(),
