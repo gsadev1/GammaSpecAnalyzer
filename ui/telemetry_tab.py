@@ -9,6 +9,11 @@ from datetime import datetime
 
 class TelemetryTab(ttk.Frame):
     def __init__(self, parent, controller):
+        
+        @property
+        def session_dose_uncertainty_usv(self):
+            return float(np.sqrt(max(self._session_dose_var_usv2, 0.0)))
+    
         super().__init__(parent, padding=5)
         self.controller = controller
 
@@ -19,10 +24,14 @@ class TelemetryTab(ttk.Frame):
             'A - count rate [count/s]': [],
             'A - count rate uncertainty [%]': [],
             'Session dose [µSv]': [],
+            'Session dose uncertainty [µSv]': [],
+            'Session dose uncertainty [%]': [],
             'Temperature [°C]': [],
             'Battery [%]': [],
         }
         self._session_dose_usv = 0.0
+        self._session_dose_var_usv2 = 0.0
+        self._last_dose_dispersion = 1.5
         self._last_tick_time = None
 
         # Live-update artist cache
@@ -33,7 +42,7 @@ class TelemetryTab(ttk.Frame):
         self._resize_job = None
 
         self._create_layout()
-
+        
     def _create_layout(self):
         toolbar_frame = ttk.Frame(self)
         toolbar_frame.pack(fill=tk.X, side=tk.TOP, pady=5)
@@ -234,6 +243,9 @@ class TelemetryTab(ttk.Frame):
         count_err_arr = np.asarray(self.history['A - count rate uncertainty [%]'], dtype=float)
         session_usv_arr = np.asarray(self.history['Session dose [µSv]'], dtype=float)
         session_arr = session_usv_arr * scale_factor
+        session_unc_usv_arr = np.asarray(self.history['Session dose uncertainty [µSv]'], dtype=float)
+        session_unc_arr = session_unc_usv_arr * scale_factor
+        session_unc_pct_arr = np.asarray(self.history['Session dose uncertainty [%]'], dtype=float)        
         temp_arr = u.temp_from_c(np.asarray(self.history['Temperature [°C]'], dtype=float))
         batt_arr = np.asarray(self.history['Battery [%]'], dtype=float)
 
@@ -255,6 +267,13 @@ class TelemetryTab(ttk.Frame):
         valid_c_err = ~np.isnan(count_err_arr)
         has_d_err = bool(show_unc and np.any(valid_d_err))
         has_c_err = bool(show_unc and np.any(valid_c_err))
+        
+        valid_s_err = (
+            (~np.isnan(session_unc_arr))
+            & (~np.isnan(session_unc_pct_arr))
+            & (session_arr > 0.0)
+        )
+        has_s_err = bool(show_unc and np.any(valid_s_err))
 
         valid_temp = ~np.isnan(temp_arr)
         valid_batt = ~np.isnan(batt_arr)
@@ -267,6 +286,7 @@ class TelemetryTab(ttk.Frame):
             window_s if window_s > 1 else 1,
             has_d_err,
             has_c_err,
+            has_s_err,
             has_temp,
             has_batt,
             bool(getattr(self.controller, 'is_dark_theme', False)),
@@ -294,6 +314,11 @@ class TelemetryTab(ttk.Frame):
             'has_c_err': has_c_err,
             'session_usv_last': float(session_usv_arr[-1]) if len(session_usv_arr) > 0 else 0.0,
             'session_arr': session_arr,
+            'session_unc_usv_last': float(session_unc_usv_arr[valid_s_err][-1]) if np.any(valid_s_err) else 0.0,
+            'session_unc_arr': session_unc_arr,
+            'session_unc_pct_arr': session_unc_pct_arr,
+            'valid_s_err': valid_s_err,
+            'has_s_err': has_s_err,
             'temp_arr': temp_arr,
             'valid_temp': valid_temp,
             'has_temp': has_temp,
@@ -307,12 +332,32 @@ class TelemetryTab(ttk.Frame):
         now = datetime.now()
         dose_rate = float(data_dict.get('dose_rate', 0.0) or 0.0)
         cps = float(data_dict.get('cps', 0.0) or 0.0)
+        dose_err = data_dict.get('dose_rate_err_pct', None)
+        cps_err = data_dict.get('cps_err_pct', None)
 
-        # Integrate Session Dose on every incoming tick: dose_rate [µSv/h] * dt [s] / 3600
+        # Update spectral dose-dispersion factor gamma = e_H / e_R when neither channel is clamped at 50%
+        if (
+            dose_err is not None
+            and cps_err is not None
+            and float(dose_err) > 0.0
+            and float(cps_err) > 0.0
+            and float(dose_err) < 49.5
+            and float(cps_err) < 49.5
+        ):
+            raw_gamma = float(dose_err) / float(cps_err)
+            self._last_dose_dispersion = float(np.clip(raw_gamma, 1.0, 5.0))
+
+        # Integrate Session Dose and its 1-sigma variance on every incoming tick
         if self._last_tick_time is not None:
             dt_sec = (now - self._last_tick_time).total_seconds()
             if 0.0 < dt_sec <= 15.0:
-                self._session_dose_usv += dose_rate * (dt_sec / 3600.0)
+                d_step = dose_rate * (dt_sec / 3600.0)
+                self._session_dose_usv += d_step
+                if dose_rate > 0.0 and cps > 0.0:
+                    gamma = self._last_dose_dispersion
+                    self._session_dose_var_usv2 += (
+                        ((dose_rate / 3600.0) ** 2) * (gamma ** 2) * (dt_sec / cps)
+                    )
         self._last_tick_time = now
 
         if self.history['Time']:
@@ -320,10 +365,15 @@ class TelemetryTab(ttk.Frame):
             if delta < self.log_rate_var.get():
                 return
 
-        dose_err = data_dict.get('dose_rate_err_pct', None)
-        cps_err = data_dict.get('cps_err_pct', None)
         temp_val = data_dict.get('temperature', None)
         batt_val = data_dict.get('battery', None)
+
+        if self._session_dose_usv > 0.0 and self._session_dose_var_usv2 > 0.0:
+            sess_unc_usv = float(np.sqrt(self._session_dose_var_usv2))
+            sess_unc_pct = 100.0 * sess_unc_usv / self._session_dose_usv
+        else:
+            sess_unc_usv = 0.0
+            sess_unc_pct = 0.0
 
         self.history['Time'].append(now)
         self.history['H - effective dose rate [µSv/h]'].append(dose_rate)
@@ -331,6 +381,8 @@ class TelemetryTab(ttk.Frame):
         self.history['A - count rate [count/s]'].append(cps)
         self.history['A - count rate uncertainty [%]'].append(float(cps_err) if cps_err is not None else np.nan)
         self.history['Session dose [µSv]'].append(self._session_dose_usv)
+        self.history['Session dose uncertainty [µSv]'].append(sess_unc_usv)
+        self.history['Session dose uncertainty [%]'].append(sess_unc_pct)
         self.history['Temperature [°C]'].append(float(temp_val) if temp_val is not None else np.nan)
         self.history['Battery [%]'].append(float(batt_val) if batt_val is not None else np.nan)
 
@@ -428,8 +480,20 @@ class TelemetryTab(ttk.Frame):
             session_arr,
             color='#16a34a',
             linewidth=2,
+            zorder=3,
             label=f'Session dose ({session_lbl})',
         )
+        if p['has_s_err']:
+            s_lo = np.maximum(0.0, session_arr - p['session_unc_arr'])
+            s_hi = session_arr + p['session_unc_arr']
+            last_s_pct = p['session_unc_pct_arr'][p['valid_s_err']][-1]
+            s_unc_lbl = u.format_dose_value(p['session_unc_usv_last'], accum_unit)
+            self._live_artists['session_unc_poly'] = self.axs[2].fill_between(
+                times, s_lo, s_hi,
+                where=p['valid_s_err'],
+                color='#16a34a', alpha=0.18, linewidth=0, zorder=1,
+                label=f'Uncertainty ±1σ ({s_unc_lbl}, ±{last_s_pct:.1f} %)',
+            )
 
         # --- Plot 4: Device Temperature ---
         if p['has_temp']:
@@ -497,6 +561,8 @@ class TelemetryTab(ttk.Frame):
                     self._live_artists['count_unc_leg_text'] = leg_texts[-1]
                 elif i == 2 and leg_texts:
                     self._live_artists['session_leg_text'] = leg_texts[0]
+                    if p['has_s_err'] and len(leg_texts) > 1:
+                        self._live_artists['session_unc_leg_text'] = leg_texts[-1]
                 elif i == 3 and p['has_temp'] and leg_texts:
                     self._live_artists['temp_leg_text'] = leg_texts[0]
                 elif i == 4 and p['has_batt'] and leg_texts:
@@ -594,7 +660,7 @@ class TelemetryTab(ttk.Frame):
             c_min = min(c_min, float(np.nanmin(c_lo[p['valid_c_err']])))
             c_max = max(c_max, float(np.nanmax(c_hi[p['valid_c_err']])))
 
-        # 2. Update Session Dose
+        # 2. Update Session Dose (+ optional 1-sigma uncertainty band)
         u = self.controller.units
         session_arr = p['session_arr']
         self._live_artists['session_line'].set_data(times, session_arr)
@@ -602,6 +668,31 @@ class TelemetryTab(ttk.Frame):
         if 'session_leg_text' in self._live_artists:
             session_lbl = u.format_dose_value(p['session_usv_last'], accum_unit)
             self._live_artists['session_leg_text'].set_text(f'Session dose ({session_lbl})')
+
+        s_min = float(np.min(session_arr))
+        s_max = float(np.max(session_arr))
+        if p['has_s_err']:
+            s_lo = np.maximum(0.0, session_arr - p['session_unc_arr'])
+            s_hi = session_arr + p['session_unc_arr']
+            old_poly = self._live_artists.get('session_unc_poly')
+            if old_poly is not None:
+                try:
+                    old_poly.remove()
+                except Exception:
+                    pass
+            self._live_artists['session_unc_poly'] = self.axs[2].fill_between(
+                times, s_lo, s_hi,
+                where=p['valid_s_err'],
+                color='#16a34a', alpha=0.18, linewidth=0, zorder=1,
+                label='_nolegend_',
+            )
+            last_s_pct = p['session_unc_pct_arr'][p['valid_s_err']][-1]
+            s_unc_lbl = u.format_dose_value(p['session_unc_usv_last'], accum_unit)
+            leg_txt = self._live_artists.get('session_unc_leg_text')
+            if leg_txt is not None:
+                leg_txt.set_text(f'Uncertainty ±1σ ({s_unc_lbl}, ±{last_s_pct:.1f} %)')
+            s_min = min(s_min, float(np.nanmin(s_lo[p['valid_s_err']])))
+            s_max = max(s_max, float(np.nanmax(s_hi[p['valid_s_err']])))
 
         # 3. Update Device Temperature
         t_vals = None
@@ -635,7 +726,7 @@ class TelemetryTab(ttk.Frame):
 
             self._set_padded_ylim(self.axs[0], d_min, d_max, clamp_zero=True)
             self._set_padded_ylim(self.axs[1], c_min, c_max, clamp_zero=True)
-            self._set_padded_ylim(self.axs[2], float(np.min(session_arr)), float(np.max(session_arr)), clamp_zero=True)
+            self._set_padded_ylim(self.axs[2], s_min, s_max, clamp_zero=True)
 
             if t_vals is not None and len(t_vals) > 0:
                 t_min, t_max = float(np.min(t_vals)), float(np.max(t_vals))
@@ -664,6 +755,7 @@ class TelemetryTab(ttk.Frame):
 
         dose_vals = np.asarray(self.history['H - effective dose rate [µSv/h]'], dtype=float) * scale
         sess_vals = np.asarray(self.history['Session dose [µSv]'], dtype=float) * scale
+        sess_unc_vals = np.asarray(self.history['Session dose uncertainty [µSv]'], dtype=float) * scale
         temp_vals = u.temp_from_c(np.asarray(self.history['Temperature [°C]'], dtype=float))
 
         df = pd.DataFrame({
@@ -673,6 +765,8 @@ class TelemetryTab(ttk.Frame):
             'A - count rate [cps]': self.history['A - count rate [count/s]'],
             'A - count rate uncertainty [%]': self.history['A - count rate uncertainty [%]'],
             f'Session dose [{accum_unit}]': sess_vals,
+            f'Session dose ±1σ [{accum_unit}]': sess_unc_vals,
+            'Session dose ±1σ [%]': self.history['Session dose uncertainty [%]'],
             f'Temperature [{temp_unit}]': temp_vals,
             'Battery [%]': self.history['Battery [%]'],
         })
@@ -704,6 +798,8 @@ class TelemetryTab(ttk.Frame):
         for k in self.history:
             self.history[k].clear()
         self._session_dose_usv = 0.0
+        self._session_dose_var_usv2 = 0.0
+        self._last_dose_dispersion = 1.5
         self._last_tick_time = None
         self._redraw_plots(force_draw=True)
         if hasattr(self, 'nav_toolbar'):
