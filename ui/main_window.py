@@ -343,7 +343,8 @@ class GammaSpecApp(tk.Tk):
             t_disp = self.units.temp_from_c(float(telemetry['temperature']))
             line2.append(f"Temp: {t_disp:.1f} {self.units.temp_unit()}")
         if telemetry.get('battery') is not None:
-            line2.append(f"Batt: {telemetry['battery']:.0f}%")
+            usb_tag = " (USB)" if (telemetry.get('usb_power') or transport == "USB") else ""
+            line2.append(f"Batt: {telemetry['battery']:.0f}%{usb_tag}")
         if telemetry.get('accumulated_dose') is not None:
             line2.append(f"Dose: {self.units.format_status_accum_dose(telemetry['accumulated_dose'])}")
 

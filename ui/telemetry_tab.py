@@ -29,6 +29,7 @@ class TelemetryTab(ttk.Frame):
         self._session_dose_var_usv2 = 0.0
         self._last_dose_dispersion = 1.5
         self._last_tick_time = None
+        self._usb_power = False
 
         # Live-update artist cache
         self._live_artists = {}
@@ -325,6 +326,7 @@ class TelemetryTab(ttk.Frame):
             'batt_arr': batt_arr,
             'valid_batt': valid_batt,
             'has_batt': has_batt,
+            'usb_power': bool(self._usb_power),
             'state_key': state_key,
         }
 
@@ -334,6 +336,7 @@ class TelemetryTab(ttk.Frame):
         cps = float(data_dict.get('cps', 0.0) or 0.0)
         dose_err = data_dict.get('dose_rate_err_pct', None)
         cps_err = data_dict.get('cps_err_pct', None)
+        self._usb_power = bool(data_dict.get('usb_power', False))
 
         # Update spectral dose-dispersion factor gamma = e_H / e_R when neither channel is clamped at 50%
         if (
@@ -527,6 +530,7 @@ class TelemetryTab(ttk.Frame):
             b_times = times[p['valid_batt']]
             b_vals = p['batt_arr'][p['valid_batt']]
             marker = 'o' if len(b_vals) < 15 else 'None'
+            batt_suffix = ", USB power" if p['usb_power'] else ""
             self._live_artists['batt_line'], = self.axs[4].plot(
                 b_times,
                 b_vals,
@@ -534,7 +538,7 @@ class TelemetryTab(ttk.Frame):
                 linewidth=2,
                 marker=marker,
                 markersize=3,
-                label=f'Battery ({b_vals[-1]:.0f} %)',
+                label=f"Battery ({b_vals[-1]:.0f} %{batt_suffix})",
             )
         else:
             self.axs[4].text(
@@ -713,7 +717,8 @@ class TelemetryTab(ttk.Frame):
             b_line.set_data(b_times, b_vals)
             b_line.set_marker('o' if len(b_vals) < 15 else 'None')
             if 'batt_leg_text' in self._live_artists:
-                self._live_artists['batt_leg_text'].set_text(f'Battery ({b_vals[-1]:.0f} %)')
+                batt_suffix = ", USB power" if p['usb_power'] else ""
+                self._live_artists['batt_leg_text'].set_text(f"Battery ({b_vals[-1]:.0f} %{batt_suffix})")
 
         # 5. Update shared x-axis and per-subplot y-limits unless user manually zoomed/panned
         if not user_zoomed:

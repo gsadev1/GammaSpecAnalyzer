@@ -244,6 +244,7 @@ class DetectorBridge:
             'battery': None,
             'accumulated_dose': None,
             'dose_duration': None,
+            'rare_flags': None,
             'cps_err_pct': None,
             'dose_rate_err_pct': None,
         }
@@ -426,11 +427,13 @@ class DetectorBridge:
                 self._telemetry_cache['temperature'] = float(item.temperature)
                 self._telemetry_cache['accumulated_dose'] = float(item.dose) * 10000.0  # R -> uSv
                 self._telemetry_cache['dose_duration'] = int(item.duration)
+                if hasattr(item, 'flags') and item.flags is not None:
+                    self._telemetry_cache['rare_flags'] = int(item.flags)
 
         return cps, dose
 
-    def _prime_telemetry_cache(self, max_chunks=3):
-        """Drains initial DATA_BUF chunks on connect so connect-time RareData and uncertainties are cached."""
+    def _prime_telemetry_cache(self, max_chunks=5):
+        """Drains queued DATA_BUF chunks on connect so the newest RareData and uncertainties are cached."""
         with self._io_lock:
             if not self.is_connected or self.device is None:
                 return
@@ -440,8 +443,6 @@ class DetectorBridge:
                     if not data:
                         break
                     self._ingest_databuf_items(data)
-                    if self._telemetry_cache['battery'] is not None:
-                        break
             except Exception as e:
                 print(f"Initial Telemetry Prime Notice: {e}")
 
@@ -500,10 +501,12 @@ class DetectorBridge:
                     return None
 
                 return {
-                    'cps': cps if cps is not None else 0.0,
-                    'dose_rate': dose if dose is not None else 0.0,
-                    **self._telemetry_cache,
+                        'cps': cps if cps is not None else 0.0,
+                        'dose_rate': dose if dose is not None else 0.0,
+                        'usb_power': self.connection_type == "USB",
+                        **self._telemetry_cache,
                 }
+                
             except Exception as e:
                 self._telemetry_fail_count += 1
                 if "16 bytes required" not in str(e):
