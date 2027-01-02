@@ -177,7 +177,7 @@ class MapTab(ttk.Frame):
         ).pack(side=tk.LEFT, padx=(15, 5))
         self.clear_measure_btn = ttk.Button(
             toolbar_frame,
-            text="Clear measure",
+            text="Clear measurement",
             command=self.clear_measurement,
             state=tk.DISABLED,
         )

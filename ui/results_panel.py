@@ -230,7 +230,8 @@ class ResultsPanel(ttk.LabelFrame):
         headings = self.get_peak_column_headings()
         visible_cols = self.get_visible_peak_columns()
 
-        # Set columns before displaycolumns so switching from the 8-column track table never raises TclError
+        # Reset displaycolumns to "#all" first so Tk never validates old track column IDs against new peak columns
+        self.tree.config(displaycolumns="#all")
         self.tree.config(columns=cols)
         self.tree.config(displaycolumns=visible_cols)
 
@@ -307,8 +308,9 @@ class ResultsPanel(ttk.LabelFrame):
             "Accuracy": f"Acc [{u.acc_unit()}]",
             "Temp": f"Temp [{u.temp_unit()}]",
         }
+        # Reset displaycolumns to "#all" first so Tk never validates old peak column IDs (e.g. "Isotope")
+        self.tree.config(displaycolumns="#all")
         self.tree.config(columns=cols)
-        self.tree.config(displaycolumns=cols)
 
         for col in cols:
             self.tree.heading(col, text=headings[col], command=lambda c=col: self._sort_table(c))
