@@ -1,3 +1,4 @@
+import math
 import os
 import re
 import pandas as pd
@@ -12,6 +13,15 @@ def endf_to_float(endf_str):
     except ValueError:
         return 0.0
 
+def endf_to_int(endf_str):
+    s = endf_str.strip()
+    if not s:
+        return 0
+    try:
+        return int(s)
+    except ValueError:
+        return int(round(endf_to_float(s)))
+    
 def resolve_overlapping_lines(gammas, threshold_kev=1.0):
     gammas_sorted = sorted(gammas, key=lambda x: x['Intensity_percent'], reverse=True)
     retained = []
@@ -24,53 +34,104 @@ def resolve_overlapping_lines(gammas, threshold_kev=1.0):
     return sorted(retained, key=lambda x: x['Energy_keV'])
 
 def parse_discrete_gammas_from_lines(decay_lines, min_intensity_percent=0.0, min_energy_kev=0.0, resolution_kev=1.0, include_xrays=False):
-    """Core parser decoupled from file I/O so it can handle chunks of a monolithic tape."""
+    """Exact ENDF-6 MF=8/MT=457 discrete radiation parser applying FD normalization."""
     gammas = []
-    current_styp = -1.0  
-    
-    i = 0
-    while i < len(decay_lines) - 1:
-        line1 = decay_lines[i]
-        col1_1 = line1[0:11]
-        col2_1 = line1[11:22]
-        
-        if "0.000000+0" in col1_1 or col1_1.strip() == "0.0":
-            current_styp = endf_to_float(col2_1)
-            i += 2  
-            continue
-            
-        if current_styp == 0.0 or (current_styp == 9.0 and include_xrays):
-            line2 = decay_lines[i+1] if (i+1) < len(decay_lines) else None
-            if not line2:
-                break
-                
-            col3_2 = line2[22:33]
-            col4_2 = line2[33:44]
-            
-            energy_ev = endf_to_float(col1_1)
-            d_energy_ev = endf_to_float(col2_1)
-            yield_frac = endf_to_float(col3_2)
-            d_yield_frac = endf_to_float(col4_2)
-            
-            intensity_pct = yield_frac * 100.0
-            energy_kev = energy_ev / 1000.0
-            rad_type = 'Gamma' if current_styp == 0.0 else 'X-ray'
-            
-            if min_energy_kev <= energy_kev <= 15000 and 0.0 < yield_frac <= 2.0: 
-                if intensity_pct >= min_intensity_percent: 
-                    gammas.append({
-                        'Energy_keV': round(energy_kev, 3),
-                        'Energy_Uncertainty_keV': round(d_energy_ev / 1000.0, 5),
-                        'Intensity_percent': round(intensity_pct, 4),
-                        'Uncertainty_percent': round(d_yield_frac * 100.0, 4),
-                        'Type': rad_type 
-                    })
-                    i += 1  
+    n_lines = len(decay_lines)
+    if n_lines < 3:
+        return gammas
+
+    # 1. HEAD record: ZA, AWR, LIS, LISO, NST, NSP
+    head = decay_lines[0]
+    nst = endf_to_int(head[44:55])
+    nsp = endf_to_int(head[55:66])
+    if nst == 1 or nsp <= 0:
+        return gammas
+    i = 1
+
+    # 2. LIST 1 (half-life & mean energies): T1/2, dT1/2, 0, 0, 2*NC, 0
+    if i >= n_lines:
+        return gammas
+    n_e_vals = endf_to_int(decay_lines[i][44:55])
+    i += 1 + math.ceil(n_e_vals / 6)
+
+    # 3. LIST 2 (spin, parity, decay modes): SPI, PAR, 0, 0, 6*NDK, NDK
+    if i >= n_lines:
+        return gammas
+    n_dk_vals = endf_to_int(decay_lines[i][44:55])
+    i += 1 + math.ceil(n_dk_vals / 6)
+
+    # 4. NSP radiation-type blocks
+    for _ in range(nsp):
+        if i >= n_lines:
+            break
+        rec = decay_lines[i]
+        styp = endf_to_float(rec[11:22])
+        lcon = endf_to_int(rec[22:33])
+        n_norm_vals = endf_to_int(rec[44:55])
+        ner = endf_to_int(rec[55:66])
         i += 1
-        
+
+        # Normalization record: FD, dFD, ER_av, dER_av, FC, dFC
+        if i >= n_lines:
+            break
+        norm_line = decay_lines[i]
+        fd = endf_to_float(norm_line[0:11])
+        d_fd = endf_to_float(norm_line[11:22])
+        if fd <= 0.0:
+            fd = 1.0
+        i += max(1, math.ceil(n_norm_vals / 6))
+
+        # Discrete lines (present when LCON != 1)
+        if lcon != 1:
+            is_target_styp = (styp == 0.0) or (styp == 9.0 and include_xrays)
+            rad_type = 'Gamma' if styp == 0.0 else 'X-ray'
+            for _ in range(ner):
+                if i >= n_lines:
+                    break
+                e_line = decay_lines[i]
+                energy_ev = endf_to_float(e_line[0:11])
+                d_energy_ev = endf_to_float(e_line[11:22])
+                nt = endf_to_int(e_line[44:55])
+                n_data_lines = max(1, math.ceil(nt / 6))
+
+                if is_target_styp and (i + 1) < n_lines:
+                    data_line = decay_lines[i + 1]
+                    ri = endf_to_float(data_line[22:33])
+                    d_ri = endf_to_float(data_line[33:44])
+
+                    # Apply discrete normalization factor FD and propagate dFD via RSS
+                    yield_frac = fd * ri
+                    d_yield_frac = math.hypot(fd * d_ri, ri * d_fd)
+
+                    intensity_pct = yield_frac * 100.0
+                    energy_kev = energy_ev / 1000.0
+
+                    if min_energy_kev <= energy_kev <= 15000.0 and 0.0 < yield_frac <= 2.0:
+                        if intensity_pct >= min_intensity_percent:
+                            gammas.append({
+                                'Energy_keV': round(energy_kev, 3),
+                                'Energy_Uncertainty_keV': round(d_energy_ev / 1000.0, 5),
+                                'Intensity_percent': round(intensity_pct, 4),
+                                'Uncertainty_percent': round(d_yield_frac * 100.0, 4),
+                                'Type': rad_type,
+                            })
+
+                i += 1 + n_data_lines
+
+        # Continuous spectrum TAB1 record (present when LCON != 0)
+        if lcon != 0 and i < n_lines:
+            tab_head = decay_lines[i]
+            lcov = endf_to_int(tab_head[33:44])
+            nr = endf_to_int(tab_head[44:55])
+            np_pts = endf_to_int(tab_head[55:66])
+            i += 1 + math.ceil((2 * nr) / 6) + math.ceil((2 * np_pts) / 6)
+            if lcov != 0 and i < n_lines:
+                cov_vals = endf_to_int(decay_lines[i][44:55])
+                i += 1 + math.ceil(cov_vals / 6)
+
     if resolution_kev > 0:
         gammas = resolve_overlapping_lines(gammas, threshold_kev=resolution_kev)
-        
+
     return gammas
 
 def get_nuclide_from_header(filepath):
@@ -217,9 +278,9 @@ JEFF_CSV = os.path.join(BASE_DIR, "target_nuclides.txt")
 # Uncomment the desired library preset below:
 
 # --- JEFF-3.3 Setup ---
-# DATA_PATH = os.path.join(BASE_DIR, "JEFF-3.3")
-# OUTPUT_CSV = os.path.join(BASE_DIR, "jeff33_parsed_data.csv")
-# LIBRARY_NAME = "JEFF-3.3"
+DATA_PATH = os.path.join(BASE_DIR, "JEFF-3.3")
+OUTPUT_CSV = os.path.join(BASE_DIR, "jeff33_parsed_data.csv")
+LIBRARY_NAME = "JEFF-3.3"
 
 # --- ENDF/B-VII.1 Setup ---
 # DATA_PATH = os.path.join(BASE_DIR, "ENDF-BVII.1")
@@ -232,9 +293,9 @@ JEFF_CSV = os.path.join(BASE_DIR, "target_nuclides.txt")
 # LIBRARY_NAME = "JENDL-5"
 
 # --- JEFF-4.0 Setup (Monolithic Tape) ---
-DATA_PATH = os.path.join(BASE_DIR, "JEFF-4.0", "Radioactive_Decay_Data_JEFF-40.txt")
-OUTPUT_CSV = os.path.join(BASE_DIR, "jeff40_gamma_data.csv")
-LIBRARY_NAME = "JEFF-4.0"
+#DATA_PATH = os.path.join(BASE_DIR, "JEFF-4.0", "Radioactive_Decay_Data_JEFF-40.txt")
+#OUTPUT_CSV = os.path.join(BASE_DIR, "jeff40_gamma_data.csv")
+#LIBRARY_NAME = "JEFF-4.0"
 
 # --- Hardware / Spec Limits ---
 ABSOLUTE_FLOOR_PERCENT = 1.0
